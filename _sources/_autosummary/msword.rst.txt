@@ -11,3 +11,5 @@
    :recursive:
 
    base
+   figures
+   write

@@ -93,7 +93,7 @@ flowchart TD
 | [`LocalDocxStore`](#msword.base.LocalDocxStore)(\*args[, delete_func, ...])           | Local files store returning, as values, docx objects.                       |
 | [`LocalDocxTextStore`](#msword.base.LocalDocxTextStore)(\*args[, delete_func, ...])       | Local files store returning, as values, text extracted from the documents.  |
 
-### *class* msword.base.AllLocalFilesDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.AllLocalFilesDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 
@@ -111,7 +111,7 @@ To filter for valid extensions, use LocalDocxStore instead.
 
 `validate_key` on the inner key – see `mk_relative_path_store`.
 
-### *class* msword.base.AllLocalFilesDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.AllLocalFilesDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 
@@ -129,7 +129,7 @@ To filter for valid extensions, use LocalDocxTextStore instead.
 
 `validate_key` on the inner key – see `mk_relative_path_store`.
 
-### *class* msword.base.LocalDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.LocalDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 
@@ -213,7 +213,7 @@ Just use the already wrapped LocalDocxTextStore store for that purpose.
 
 `validate_key` on the inner key – see `mk_relative_path_store`.
 
-### *class* msword.base.LocalDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.LocalDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 

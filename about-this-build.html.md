@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-11-23 02:44 UTC** from commit <a href="https://github.com/thorwhalen/msword/commit/d21bb4416d9028136a2876c464e71486ab5ac1a7"><code>d21bb44</code></a> on branch <code>master</code>, for **msword 0.0.8** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 20:34 UTC** from commit <a href="https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35"><code>f2c0bb8</code></a> on branch <code>master</code>, for **msword 0.0.9** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/msword/commit/d21bb4416d9028136a2876c464e71486ab5ac1a7"><code>d21bb4416d9028136a2876c464e71486ab5ac1a7</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35"><code>f2c0bb8155c92c0e7719d923425ecfb667713b35</code></a> |
 | Branch              | <code>master</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -22,15 +22,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/msword</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/msword/actions/runs/45101816183">45101816183</a>    |
+| Run          | <a href="https://github.com/thorwhalen/msword/actions/runs/47419634208">47419634208</a>    |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>d21bb4416d9028136a2876c464e71486ab5ac1a7</code> (in the history of the built commit) |
+| Event commit | <code>f2c0bb8155c92c0e7719d923425ecfb667713b35</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -49,14 +49,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/msword/0.0.8/">0.0.8</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/msword/0.0.9/">0.0.9</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/msword && cd msword
-git checkout d21bb4416d9028136a2876c464e71486ab5ac1a7
-pip install "epythet==0.2.23"
+git checkout f2c0bb8155c92c0e7719d923425ecfb667713b35
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

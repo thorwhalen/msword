@@ -1,0 +1,26 @@
+msword.write
+============
+
+.. automodule:: msword.write
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      plain_text
+      write_docx
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      FilingFormat
+      WriteReport
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      FilingFormatError
+   

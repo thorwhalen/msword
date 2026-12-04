@@ -1,6 +1,6 @@
 # msword
 
-> Simple mapping view to docx (Word Doc) elements
+> Simple mapping view to docx (Word Doc) elements, and a writer for filing-format .docx
 
 
 ## Pages
@@ -9,7 +9,9 @@
 - [API reference](api.html.md): | &#96;msword&#96;   | Simple access to docx (Word Doc) elements.   |
 - [msword](_autosummary/msword.html.md): Simple access to docx (Word Doc) elements.
 - [msword.base](_autosummary/msword.base.html.md): Module for Managing Local MS Word Documents
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-23 02:44 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [msword.figures](_autosummary/msword.figures.html.md): Black-and-white figures for filings: opaque 1-bit PNGs from graphviz or matplotlib.
+- [msword.write](_autosummary/msword.write.html.md): Write a Word file in a filing office’s required structure, from restricted Markdown.
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-04 20:34 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
 
 ## Optional
 

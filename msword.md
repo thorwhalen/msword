@@ -1,4 +1,4 @@
-> built 2026-11-23 02:44 UTC from d21bb44 (master) · msword 0.0.8. Details: build_info.json
+> built 2026-12-04 20:34 UTC from f2c0bb8 (master) · msword 0.0.9. Details: build_info.json
 
 # index.html.md
 
@@ -15,6 +15,7 @@ pip install msword
 - [Quick Start]()
 - [LocalDocxTextStore]()
 - [LocalDocxStore]()
+- [Writing a filing-format .docx]()
 - [Package Architecture]()
   - [Main Classes]()
   - [Helper Functions]()
@@ -140,6 +141,18 @@ If you’re only interested in one particular aspect of the documents, you shoul
 The most common use case is probably getting text, not styles, out of a document. It’s so common, that we’ve done the wrapping for you: Just use the already wrapped LocalDocxTextStore store for that purpose.
 
 ---
+
+## Writing a filing-format .docx
+
+`msword.write_docx` writes a Word file in the structure a patent office parses, from restricted Markdown (headings, bullets, pipe tables, paragraphs): the office’s tag paragraphs alone on their lines in order, section tags as short bold paragraphs, `[Table n]` / `[Fig n]` tags, figures as opaque images at the end, clean document properties. The office’s rules are data (`FilingFormat`); the default is INPI’s notice of February 2019 (`INPI_2019`).
+
+```python
+from msword import write_docx, FilingFormat
+report = write_docx("description.md", "filing.docx", figures="figs/")  # figs/fig1.png, fig2.png ...
+report.tables, report.figures
+```
+
+A missing or out-of-order tag raises `FilingFormatError` before anything is written. `msword.figures` (extra `figures`: Pillow, matplotlib; `dot` for graphviz) makes opaque 1-bit black-and-white PNGs: `flatten(path)`, `dot(source, out)`, `save(fig, out)`.
 
 ## Package Architecture
 
@@ -282,7 +295,7 @@ flowchart TD
 | [`LocalDocxStore`](_autosummary/msword.base.html.md#msword.base.LocalDocxStore)(\*args[, delete_func, ...])           | Local files store returning, as values, docx objects.                       |
 | [`LocalDocxTextStore`](_autosummary/msword.base.html.md#msword.base.LocalDocxTextStore)(\*args[, delete_func, ...])       | Local files store returning, as values, text extracted from the documents.  |
 
-### *class* msword.base.AllLocalFilesDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.AllLocalFilesDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 
@@ -300,7 +313,7 @@ To filter for valid extensions, use LocalDocxStore instead.
 
 `validate_key` on the inner key – see `mk_relative_path_store`.
 
-### *class* msword.base.AllLocalFilesDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.AllLocalFilesDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 
@@ -318,7 +331,7 @@ To filter for valid extensions, use LocalDocxTextStore instead.
 
 `validate_key` on the inner key – see `mk_relative_path_store`.
 
-### *class* msword.base.LocalDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.LocalDocxStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 
@@ -402,7 +415,7 @@ Just use the already wrapped LocalDocxTextStore store for that purpose.
 
 `validate_key` on the inner key – see `mk_relative_path_store`.
 
-### *class* msword.base.LocalDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, \*\*kwargs)
+### *class* msword.base.LocalDocxTextStore(\*args, delete_func=None, write_open_kwargs=None, write_func=None, atomic=False, \*\*kwargs)
 
 Bases: `Store`
 
@@ -459,6 +472,52 @@ Get text from docx.Document object.
 More precisely, ‘text’ will be the concatenation of the .text attributes of every paragraph.
 
 
+# _autosummary/msword.figures.html.md
+
+# msword.figures
+
+Black-and-white figures for filings: opaque 1-bit PNGs from graphviz or matplotlib.
+
+Filing offices ask for figures as black-and-white, opaque raster images (no
+transparency, no colour, no grey). [`flatten()`](_autosummary/msword.figures.html.md#msword.figures.flatten) converts any image in place;
+[`dot()`](_autosummary/msword.figures.html.md#msword.figures.dot) and [`save()`](_autosummary/msword.figures.html.md#msword.figures.save) make a figure from a graphviz source or a matplotlib
+figure and flatten it. Needs the `figures` extra (Pillow, matplotlib) and, for
+[`dot()`](_autosummary/msword.figures.html.md#msword.figures.dot), the `dot` program of graphviz.
+
+```pycon
+>>> flatten("fig1.png")
+PosixPath('fig1.png')
+```
+
+### Functions
+
+| [`dot`](_autosummary/msword.figures.html.md#msword.figures.dot)(source, out, \*[, dpi, preamble])   | Render graphviz statements (the inside of a digraph) to a flattened PNG at `out`.    |
+|------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`flatten`](_autosummary/msword.figures.html.md#msword.figures.flatten)(path, \*[, threshold])          | Rewrite the image at `path` as an opaque 1-bit black-and-white PNG; return the path. |
+| [`save`](_autosummary/msword.figures.html.md#msword.figures.save)(fig, out, \*[, dpi])               | Save a matplotlib figure to `out` as a flattened PNG, and close the figure.          |
+
+### msword.figures.dot(source, out, , dpi=200, preamble='digraph G {{ graph [fontname="Helvetica", dpi={dpi}, bgcolor=white]; node [shape=box, fontname="Helvetica", fontsize=11, color=black]; edge [fontname="Helvetica", fontsize=10, color=black];\\n')
+
+Render graphviz statements (the inside of a digraph) to a flattened PNG at `out`.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### msword.figures.flatten(path, , threshold=150)
+
+Rewrite the image at `path` as an opaque 1-bit black-and-white PNG; return the path.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### msword.figures.save(fig, out, , dpi=200)
+
+Save a matplotlib figure to `out` as a flattened PNG, and close the figure.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+
 # _autosummary/msword.html.md
 
 # msword
@@ -467,8 +526,110 @@ Simple access to docx (Word Doc) elements.
 
 ### Modules
 
-| [`base`](_autosummary/msword.base.html.md#module-msword.base)   | Module for Managing Local MS Word Documents   |
-|----------------------------------------------------------------------------|-----------------------------------------------|
+| [`base`](_autosummary/msword.base.html.md#module-msword.base)       | Module for Managing Local MS Word Documents                                          |
+|--------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`figures`](_autosummary/msword.figures.html.md#module-msword.figures) | Black-and-white figures for filings: opaque 1-bit PNGs from graphviz or matplotlib.  |
+| [`write`](_autosummary/msword.write.html.md#module-msword.write)     | Write a Word file in a filing office's required structure, from restricted Markdown. |
+
+
+# _autosummary/msword.write.html.md
+
+# msword.write
+
+Write a Word file in a filing office’s required structure, from restricted Markdown.
+
+Patent offices parse the .docx they receive: INPI’s notice for the Open XML format
+(February 2019) wants four *tag paragraphs* (`Description`, `Titre :`,
+`Revendications`, `Abrégé`) alone on their lines in a fixed order, short bold
+paragraphs as section tags, tables and figures introduced by `[Table n]` and
+`[Fig n]` tags, figures as opaque raster images at the end, and clean document
+properties. Pandoc cannot be told to do that; this module can, and the office’s
+rules are *data* ([`FilingFormat`](_autosummary/msword.write.html.md#msword.write.FilingFormat)), so another office is one more value.
+
+```pycon
+>>> md = "Description\n\n# Intro\n\nSome text.\n\nTitre :\n\nA title\n\nRevendications\n\n1. A claim.\n\nAbrégé\n\nAn abstract."
+>>> report = write_docx(md, "/tmp/filing.docx")
+>>> report.tables, report.figures
+(0, 0)
+```
+
+The Markdown is a small subset: `#` headings, `- `` bullets, pipe tables, paragraphs;
+emphasis and code marks are dropped (the office wants plain text). Tags that are missing
+or out of order raise :class:`FilingFormatError` before any file is written. Figures are
+passed as image paths (or a folder of ``fig<n>.png`); see [`msword.figures`](_autosummary/msword.figures.html.md#module-msword.figures) for
+making them black-and-white and opaque.
+
+### Functions
+
+| [`plain_text`](_autosummary/msword.write.html.md#msword.write.plain_text)(text)                                 | Drop Markdown emphasis and code marks, keep the words.   |
+|---------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| [`write_docx`](_autosummary/msword.write.html.md#msword.write.write_docx)(source, out_path, \*[, figures, ...]) | Write `out_path` (a .docx) from restricted Markdown.     |
+
+### Classes
+
+| [`FilingFormat`](_autosummary/msword.write.html.md#msword.write.FilingFormat)([tags, section_tags, ...])   | A filing office's rules for the .docx it parses.                          |
+|--------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| [`WriteReport`](_autosummary/msword.write.html.md#msword.write.WriteReport)(path, tables, figures)        | What [`write_docx()`](_autosummary/msword.write.html.md#msword.write.write_docx) wrote. |
+
+### Exceptions
+
+| [`FilingFormatError`](_autosummary/msword.write.html.md#msword.write.FilingFormatError)   | The draft does not satisfy the filing format (a tag missing or out of order).   |
+|----------------------------------------------------------------------|---------------------------------------------------------------------------------|
+
+### *class* msword.write.FilingFormat(tags=('Description', 'Titre: ', 'Revendications', 'Abrégé'), section_tags=<factory>, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid')
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A filing office’s rules for the .docx it parses. All fields default to INPI (2019).
+
+`tags`: tag paragraphs, each alone on a line, in this order. `section_tags`:
+Markdown heading -> the tag the office recognises (other headings stay short bold
+paragraphs). `table_tag` / `figure_tag`: introduce a table / figure (`{n}`).
+`figure_glob`: which files of a figure folder are figures; the number is the
+first integer in the file name.
+
+### *exception* msword.write.FilingFormatError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+The draft does not satisfy the filing format (a tag missing or out of order).
+
+### *class* msword.write.WriteReport(path, tables, figures)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+What [`write_docx()`](_autosummary/msword.write.html.md#msword.write.write_docx) wrote.
+
+### msword.write.plain_text(text)
+
+Drop Markdown emphasis and code marks, keep the words.
+
+```pycon
+>>> plain_text("a **bold** and *slanted* `code`")
+'a bold and slanted code'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### msword.write.write_docx(source, out_path, , figures=None, filing_format=FilingFormat(tags=('Description', 'Titre :', 'Revendications', 'Abrégé'), section_tags={'Technique antérieure et problème technique': 'Technique antérieure', 'Description détaillée de modes de réalisation': 'Description détaillée'}, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid'))
+
+Write `out_path` (a .docx) from restricted Markdown.
+
+* **Parameters:**
+  * **source** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – the Markdown text, or a path (a [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), or a
+    one-line string naming an existing file) to read it from. Everything
+    before the first tag line is ignored (front matter, notes); everything
+    after it is kept, the abstract’s text included. Code fences are refused.
+  * **out_path** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – where to write.
+  * **figures** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`None`](https://docs.python.org/3/builtins/constants.html#None), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]]]) – image paths, or a folder holding `format.figure_glob` files;
+    appended at the end in number order, each after its figure tag.
+  * **filing_format** ([`FilingFormat`](_autosummary/msword.write.html.md#msword.write.FilingFormat)) – the office’s rules (default INPI, February 2019).
+* **Return type:**
+  [`WriteReport`](_autosummary/msword.write.html.md#msword.write.WriteReport)
+
+Returns a [`WriteReport`](_autosummary/msword.write.html.md#msword.write.WriteReport). Raises [`FilingFormatError`](_autosummary/msword.write.html.md#msword.write.FilingFormatError) before writing
+anything when a tag is missing or out of order.
 
 
 # about-this-build.html.md
@@ -477,7 +638,7 @@ Simple access to docx (Word Doc) elements.
 
 # About this build
 
-This documentation was built on **2026-11-23 02:44 UTC** from commit <a href="https://github.com/thorwhalen/msword/commit/d21bb4416d9028136a2876c464e71486ab5ac1a7"><code>d21bb44</code></a> on branch <code>master</code>, for **msword 0.0.8** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 20:34 UTC** from commit <a href="https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35"><code>f2c0bb8</code></a> on branch <code>master</code>, for **msword 0.0.9** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -486,7 +647,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/msword/commit/d21bb4416d9028136a2876c464e71486ab5ac1a7"><code>d21bb4416d9028136a2876c464e71486ab5ac1a7</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35"><code>f2c0bb8155c92c0e7719d923425ecfb667713b35</code></a> |
 | Branch              | <code>master</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -497,15 +658,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/msword</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/msword/actions/runs/45101816183">45101816183</a>    |
+| Run          | <a href="https://github.com/thorwhalen/msword/actions/runs/47419634208">47419634208</a>    |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>d21bb4416d9028136a2876c464e71486ab5ac1a7</code> (in the history of the built commit) |
+| Event commit | <code>f2c0bb8155c92c0e7719d923425ecfb667713b35</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -524,14 +685,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/msword/0.0.8/">0.0.8</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/msword/0.0.9/">0.0.9</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/msword && cd msword
-git checkout d21bb4416d9028136a2876c464e71486ab5ac1a7
-pip install "epythet==0.2.23"
+git checkout f2c0bb8155c92c0e7719d923425ecfb667713b35
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

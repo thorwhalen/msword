@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-23T02:44:52Z",
+  "built_at": "2026-12-04T20:34:05Z",
   "package": {
     "name": "msword",
-    "version": "0.0.8",
+    "version": "0.0.9",
     "display_name": "msword",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d21bb4416d9028136a2876c464e71486ab5ac1a7",
-    "short_commit": "d21bb44",
+    "commit": "f2c0bb8155c92c0e7719d923425ecfb667713b35",
+    "short_commit": "f2c0bb8",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/msword",
-    "commit_url": "https://github.com/thorwhalen/msword/commit/d21bb4416d9028136a2876c464e71486ab5ac1a7",
+    "commit_url": "https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/msword",
-    "sha": "d21bb4416d9028136a2876c464e71486ab5ac1a7",
+    "sha": "f2c0bb8155c92c0e7719d923425ecfb667713b35",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "45101816183",
-    "run_url": "https://github.com/thorwhalen/msword/actions/runs/45101816183",
+    "run_id": "47419634208",
+    "run_url": "https://github.com/thorwhalen/msword/actions/runs/47419634208",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.23",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -55,16 +55,16 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 2,
-    "objects_documented": 16
+    "modules_documented": 4,
+    "objects_documented": 24
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.8",
+    "latest": "0.0.9",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/msword && cd msword\ngit checkout d21bb4416d9028136a2876c464e71486ab5ac1a7\npip install \"epythet==0.2.23\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/msword && cd msword\ngit checkout f2c0bb8155c92c0e7719d923425ecfb667713b35\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

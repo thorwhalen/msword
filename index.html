@@ -206,6 +206,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="api.html">API reference</a><input aria-label="Toggle navigation of API reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="_autosummary/msword.html">msword</a><input aria-label="Toggle navigation of msword" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/msword.base.html">msword.base</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/msword.figures.html">msword.figures</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/msword.write.html">msword.write</a></li>
 </ul>
 </li>
 </ul>
@@ -259,6 +261,7 @@
 <li><p><a class="reference internal" href="#quick-start">Quick Start</a></p></li>
 <li><p><a class="reference internal" href="#localdocxtextstore">LocalDocxTextStore</a></p></li>
 <li><p><a class="reference internal" href="#localdocxstore">LocalDocxStore</a></p></li>
+<li><p><a class="reference internal" href="#writing-a-filing-format-docx">Writing a filing-format .docx</a></p></li>
 <li><p><a class="reference internal" href="#package-architecture">Package Architecture</a></p>
 <ul>
 <li><p><a class="reference internal" href="#main-classes">Main Classes</a></p></li>
@@ -371,6 +374,16 @@
 <p>The most common use case is probably getting text, not styles, out of a document. It’s so common, that we’ve done the wrapping for you: Just use the already wrapped LocalDocxTextStore store for that purpose.</p>
 </section>
 <hr class="docutils" />
+<section id="writing-a-filing-format-docx">
+<h2>Writing a filing-format .docx<a class="headerlink" href="#writing-a-filing-format-docx" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">msword.write_docx</span></code> writes a Word file in the structure a patent office parses, from restricted Markdown (headings, bullets, pipe tables, paragraphs): the office’s tag paragraphs alone on their lines in order, section tags as short bold paragraphs, <code class="docutils literal notranslate"><span class="pre">[Table</span> <span class="pre">n]</span></code> / <code class="docutils literal notranslate"><span class="pre">[Fig</span> <span class="pre">n]</span></code> tags, figures as opaque images at the end, clean document properties. The office’s rules are data (<code class="docutils literal notranslate"><span class="pre">FilingFormat</span></code>); the default is INPI’s notice of February 2019 (<code class="docutils literal notranslate"><span class="pre">INPI_2019</span></code>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">msword</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_docx</span><span class="p">,</span> <span class="n">FilingFormat</span>
+<span class="n">report</span> <span class="o">=</span> <span class="n">write_docx</span><span class="p">(</span><span class="s2">"description.md"</span><span class="p">,</span> <span class="s2">"filing.docx"</span><span class="p">,</span> <span class="n">figures</span><span class="o">=</span><span class="s2">"figs/"</span><span class="p">)</span>  <span class="c1"># figs/fig1.png, fig2.png ...</span>
+<span class="n">report</span><span class="o">.</span><span class="n">tables</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">figures</span>
+</pre></div>
+</div>
+<p>A missing or out-of-order tag raises <code class="docutils literal notranslate"><span class="pre">FilingFormatError</span></code> before anything is written. <code class="docutils literal notranslate"><span class="pre">msword.figures</span></code> (extra <code class="docutils literal notranslate"><span class="pre">figures</span></code>: Pillow, matplotlib; <code class="docutils literal notranslate"><span class="pre">dot</span></code> for graphviz) makes opaque 1-bit black-and-white PNGs: <code class="docutils literal notranslate"><span class="pre">flatten(path)</span></code>, <code class="docutils literal notranslate"><span class="pre">dot(source,</span> <span class="pre">out)</span></code>, <code class="docutils literal notranslate"><span class="pre">save(fig,</span> <span class="pre">out)</span></code>.</p>
+</section>
 <section id="package-architecture">
 <h2>Package Architecture<a class="headerlink" href="#package-architecture" title="Link to this heading">¶</a></h2>
 <p>The module is built around a set of core classes and helper functions. Its functionality is entirely defined by the combination of a base file store (from <code class="docutils literal notranslate"><span class="pre">dol.Files</span></code>) and a set of decorators that wrap the store to transform its values.</p>
@@ -461,7 +474,7 @@
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-23 02:44 UTC from <a href="https://github.com/thorwhalen/msword/commit/d21bb4416d9028136a2876c464e71486ab5ac1a7">d21bb44</a> (master) · msword 0.0.8 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-04 20:34 UTC from <a href="https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35">f2c0bb8</a> (master) · msword 0.0.9 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -507,6 +520,7 @@
 <li><a class="reference internal" href="#quick-start">Quick Start</a></li>
 <li><a class="reference internal" href="#localdocxtextstore">LocalDocxTextStore</a></li>
 <li><a class="reference internal" href="#localdocxstore">LocalDocxStore</a></li>
+<li><a class="reference internal" href="#writing-a-filing-format-docx">Writing a filing-format .docx</a></li>
 <li><a class="reference internal" href="#package-architecture">Package Architecture</a><ul>
 <li><a class="reference internal" href="#main-classes">Main Classes</a></li>
 <li><a class="reference internal" href="#helper-functions">Helper Functions</a></li>
@@ -530,7 +544,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=162d0dcb"></script>
+</div><script src="_static/documentation_options.js?v=bf6d79ad"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

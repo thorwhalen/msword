@@ -1,0 +1,14 @@
+msword.figures
+==============
+
+.. automodule:: msword.figures
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      dot
+      flatten
+      save
+   
