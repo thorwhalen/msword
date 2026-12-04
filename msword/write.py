@@ -131,7 +131,8 @@ def _check_tags(lines: list[str], tags: tuple[str, ...]) -> int:
     cursor, first = 0, None
     for tag in tags:
         idx = next(
-            (i for i in range(cursor, len(lines)) if _norm(lines[i]) == _norm(tag)), None
+            (i for i in range(cursor, len(lines)) if _norm(lines[i]) == _norm(tag)),
+            None,
         )
         if idx is None:
             where = (
