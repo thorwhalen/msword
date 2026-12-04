@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 [project]
 name = "msword"
 version = "0.0.9"
-description = "Simple mapping view to docx (Word Doc) elements"
+description = "Simple mapping view to docx (Word Doc) elements, and a writer for filing-format .docx"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -29,7 +29,11 @@ dependencies = [
 Homepage = "https://github.com/thorwhalen/msword"
 
 [project.optional-dependencies]
-testing = []
+testing = ["pillow"]
+figures = [
+    "pillow",
+    "matplotlib",
+]  # msword.figures: black-and-white figures (graphviz `dot` is a system tool)
 
 [tool.hatch.build]
 skip-excluded-dirs = true
@@ -94,7 +98,7 @@ doctest_optionflags = [
 project_name = ""
 
 [tool.wads.ci.install]
-extras = "dev"
+extras = "testing"
 
 [tool.wads.ci.commands]
 pre_test = []

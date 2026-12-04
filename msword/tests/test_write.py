@@ -1,0 +1,173 @@
+"""Tests for msword.write and msword.figures (no network; graphviz optional)."""
+
+import shutil
+from dataclasses import replace
+
+import pytest
+from docx import Document
+
+from msword import FilingFormat, FilingFormatError, INPI_2019, write_docx
+
+MD = """Front matter that is not part of the filing.
+
+Description
+
+# Technique antérieure et problème technique
+
+Some **bold** and *slanted* text with `code`.
+
+- first item
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+# Plain heading
+
+Titre :
+
+A title
+
+Revendications
+
+1. A claim.
+
+Abrégé
+
+An abstract.
+"""
+
+
+def _texts(path):
+    return [p.text for p in Document(str(path)).paragraphs]
+
+
+def _fig(path, color="red", mode="RGB"):
+    from PIL import Image
+
+    Image.new(mode, (40, 20), color).save(path)
+    return path
+
+
+def test_tags_sections_tables_and_clean_properties(tmp_path):
+    out = tmp_path / "f.docx"
+    report = write_docx(MD, out)
+    assert (report.path, report.tables, report.figures) == (out, 1, 0)
+    texts = _texts(out)
+    assert "Front matter" not in " ".join(texts)  # before the first tag: dropped
+    tags = [t for t in texts if t in INPI_2019.tags]
+    assert tags == list(INPI_2019.tags)  # each alone on its line, in order
+    assert "Technique antérieure" in texts  # section heading mapped to the office's tag
+    assert "Plain heading" in texts
+    assert "Some bold and slanted text with code." in texts
+    assert "– first item" in texts and "[Table 1]" in texts
+    doc = Document(str(out))
+    assert [c.text for c in doc.tables[0].rows[1].cells] == ["1", "2"]
+    heading = next(p for p in doc.paragraphs if p.text == "Plain heading")
+    assert heading.runs[0].bold
+    props = doc.core_properties
+    assert props.author == "" and props.last_modified_by == "" and props.comments == ""
+
+
+def test_markdown_can_be_read_from_a_path(tmp_path):
+    src = tmp_path / "d.md"
+    src.write_text(MD, encoding="utf-8")
+    assert write_docx(src, tmp_path / "f.docx").tables == 1
+
+
+@pytest.mark.parametrize(
+    "md, fragment",
+    [
+        (MD.replace("Titre :", "Title"), "is missing"),
+        (MD.replace("Description\n", "Descriptions\n", 1), "is missing"),
+        (
+            "Description\nAbrégé\nTitre :\nRevendications\n",
+            "out of order",
+        ),
+    ],
+)
+def test_bad_tags_fail_before_writing(tmp_path, md, fragment):
+    out = tmp_path / "f.docx"
+    with pytest.raises(FilingFormatError, match=fragment):
+        write_docx(md, out)
+    assert not out.exists()
+
+
+def test_figures_follow_their_tags_in_number_order(tmp_path):
+    figs = tmp_path / "figs"
+    figs.mkdir()
+    _fig(figs / "fig10.png")
+    _fig(figs / "fig2.png")
+    out = tmp_path / "f.docx"
+    report = write_docx(MD, out, figures=figs)
+    assert report.figures == 2
+    texts = _texts(out)
+    assert [t for t in texts if t.startswith("[Fig")] == ["[Fig 2]", "[Fig 10]"]
+    assert len(Document(str(out)).inline_shapes) == 2
+    explicit = write_docx(MD, tmp_path / "g.docx", figures=[figs / "fig10.png"])
+    assert explicit.figures == 1
+
+
+def test_figure_without_a_number_is_an_error(tmp_path):
+    p = _fig(tmp_path / "figure.png")
+    with pytest.raises(FilingFormatError, match="no number"):
+        write_docx(MD, tmp_path / "f.docx", figures=[p])
+
+
+def test_another_office_is_one_more_value(tmp_path):
+    fmt = FilingFormat(
+        tags=("Abstract", "Claims"), section_tags={}, figure_tag="(Figure {n})",
+        font="Times New Roman",
+    )
+    out = tmp_path / "f.docx"
+    write_docx("Abstract\n\nx\n\nClaims\n\n1. y", out, filing_format=fmt)
+    assert _texts(out)[:1] == ["Abstract"]
+    assert replace(INPI_2019, size_pt=12).size_pt == 12
+
+
+def test_flatten_makes_opaque_one_bit_png(tmp_path):
+    from PIL import Image
+
+    from msword.figures import flatten
+
+    p = _fig(tmp_path / "fig1.png", color=(200, 30, 30, 0), mode="RGBA")  # transparent
+    flatten(p)
+    im = Image.open(p)
+    assert im.mode == "1" and im.format == "PNG"
+    assert im.convert("L").getextrema() == (255, 255)  # transparent -> opaque white
+
+
+def test_dot_needs_graphviz_and_then_works(tmp_path, monkeypatch):
+    from msword import figures
+
+    monkeypatch.setattr(figures.shutil, "which", lambda name: None)
+    with pytest.raises(RuntimeError, match="graphviz"):
+        figures.dot("a -> b", tmp_path / "x.png")
+    monkeypatch.undo()
+    if not shutil.which("dot"):
+        pytest.skip("graphviz not installed")
+    out = figures.dot("a -> b", tmp_path / "x.png")
+    from PIL import Image
+
+    assert Image.open(out).mode == "1"
+
+
+def test_str_path_nfd_nbsp_fences_and_figure_errors(tmp_path):
+    import unicodedata
+
+    src = tmp_path / "d.md"
+    src.write_text(unicodedata.normalize("NFD", MD).replace("Titre :", "Titre\u00a0:"), encoding="utf-8")
+    assert write_docx(str(src), tmp_path / "f.docx").tables == 1  # a str path, NFD, no-break space
+    with pytest.raises(FilingFormatError, match="fences"):
+        write_docx(MD.replace("An abstract.", "```\ncode\n```"), tmp_path / "g.docx")
+    with pytest.raises(FilingFormatError, match="no such folder"):
+        write_docx(MD, tmp_path / "g.docx", figures=tmp_path / "nope")
+    a, b = _fig(tmp_path / "fig1.png"), _fig(tmp_path / "fig1b.png")
+    with pytest.raises(FilingFormatError, match="duplicate"):
+        write_docx(MD, tmp_path / "g.docx", figures=[a, b])
+    assert not (tmp_path / "g.docx").exists()
+
+
+def test_heading_tag_is_refused_with_a_useful_message(tmp_path):
+    with pytest.raises(FilingFormatError, match="not a heading"):
+        write_docx(MD.replace("\nRevendications\n", "\n# Revendications\n"), tmp_path / "f.docx")

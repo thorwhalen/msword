@@ -10,6 +10,7 @@ pip install msword
 - [Quick Start](#quick-start)
 - [LocalDocxTextStore](#localdocxtextstore)
 - [LocalDocxStore](#localdocxstore)
+- [Writing a filing-format .docx](#writing-a-filing-format-docx)
 - [Package Architecture](#package-architecture)
   - [Main Classes](#main-classes)
   - [Helper Functions](#helper-functions)
@@ -137,6 +138,18 @@ The most common use case is probably getting text, not styles, out of a document
 
 
 ---
+
+## Writing a filing-format .docx
+
+`msword.write_docx` writes a Word file in the structure a patent office parses, from restricted Markdown (headings, bullets, pipe tables, paragraphs): the office's tag paragraphs alone on their lines in order, section tags as short bold paragraphs, `[Table n]` / `[Fig n]` tags, figures as opaque images at the end, clean document properties. The office's rules are data (`FilingFormat`); the default is INPI's notice of February 2019 (`INPI_2019`).
+
+```python
+from msword import write_docx, FilingFormat
+report = write_docx("description.md", "filing.docx", figures="figs/")  # figs/fig1.png, fig2.png ...
+report.tables, report.figures
+```
+
+A missing or out-of-order tag raises `FilingFormatError` before anything is written. `msword.figures` (extra `figures`: Pillow, matplotlib; `dot` for graphviz) makes opaque 1-bit black-and-white PNGs: `flatten(path)`, `dot(source, out)`, `save(fig, out)`.
 
 ## Package Architecture
 
