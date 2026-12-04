@@ -14,4 +14,11 @@ from msword.base import (
     bytes_to_doc,  # get a docx.Document instance from bytes content
     get_text_from_docx,  # Get text from docx.Document object
 )
+from msword.write import (
+    write_docx,  # Write a .docx in a filing office's required structure, from restricted Markdown.
+    FilingFormat,  # A filing office's rules (tags, section tags, figure/table tags, fonts), as data.
+    INPI_2019,  # INPI's notice of February 2019: the default FilingFormat.
+    FilingFormatError,  # Raised when a required tag is missing or out of order.
+    WriteReport,  # What write_docx wrote: path, tables, figures.
+)
 from msword.tests.util import test_data_dir, test_data_posix
