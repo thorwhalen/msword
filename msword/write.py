@@ -127,7 +127,7 @@ def _next_item(previous: str | None, line: str) -> bool:
     kind = _weak_kind(line)
     if previous is None or kind is None or kind != _weak_kind(previous):
         return False
-    a, b = (re.match(r"\D*(\d*)", t).group(1) for t in (previous, line))
+    a, b = (re.match(r"\(?(\d*)", t).group(1) for t in (previous, line))  # the marker's own number, if any
     return not a or int(b) == int(a) + 1
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
