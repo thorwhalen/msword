@@ -97,9 +97,13 @@ _CELL_SPLIT = re.compile(r"(?<!\\)\|")
 # an en-dash or round bullet
 _ROMAN = r"(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})"
 _STARTS_PARA = re.compile(
-    rf"(\(?\d+[.)°]|\(\d+\)|\(?(?:[a-z]|{_ROMAN})[.)]|\(?[a-z]{{2,3}}\)|\(?[A-Z]\)"
-    rf"|(?:I|[IVXLC]{{2,4}})\.|\[[^\]]+\]|[–—•])\s"
+    rf"(\d+[.)]|\(?(?:[a-z]|{_ROMAN})[.)]|\(?[a-z]{{2,3}}\)|[A-Z]\)"
+    rf"|(?:I|[IVXLC]{{2,4}})\.|\[[^\]]+\]|[–•])\s"
 )  # one letter or a real roman numeral before a dot, so "etc." or "ici." in a wrapped line joins
+# these also appear mid-sentence in patent text (reference signs "(2)", formula "(I)", "90°",
+# an em-dash aside): they start an item only after a line that ends a clause
+_STARTS_ITEM_AFTER_CLAUSE = re.compile(r"(\(\d+\)|\([A-Z]\)|\d+°|—)\s")
+_CLAUSE_END = (":", ";", ".")
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -306,6 +310,10 @@ def write_docx(
             words.append(line.lstrip()[2:].strip())
         elif (
             _STARTS_PARA.match(line.lstrip())
+            or (
+                _STARTS_ITEM_AFTER_CLAUSE.match(line.lstrip())
+                and (not words or words[-1].endswith(_CLAUSE_END))
+            )
             or _BOLD_LINE.fullmatch(line.strip())
             or (prefix and not raw[:1].isspace())  # an unindented line ends a bullet
         ):

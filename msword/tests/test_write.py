@@ -309,10 +309,16 @@ def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
         ("Des vis, des écrous\netc. qui sont fixés.", ["Des vis, des écrous etc. qui sont fixés."]),
         ("Procédé :\nA) étape un ;\nB) étape deux.", ["Procédé :", "A) étape un ;", "B) étape deux."]),
         ("I. Domaine\nII. Art antérieur", ["I. Domaine", "II. Art antérieur"]),
-        ("(1) x = 2\n(2) y = 3", ["(1) x = 2", "(2) y = 3"]),
+        ("(1) x = 2 ;\n(2) y = 3.", ["(1) x = 2 ;", "(2) y = 3."]),
         ("1° étape un ;\n2° étape deux.", ["1° étape un ;", "2° étape deux."]),
-        ("— un\n— deux", ["— un", "— deux"]),
+        ("— un ;\n— deux.", ["— un ;", "— deux."]),
         ("- le procédé décrit\n  ici. Il marche.", [INPI_2019.bullet + "le procédé décrit ici. Il marche."]),
+        ('le bras\n(2) est relié au pivot (3).', ['le bras (2) est relié au pivot (3).']),
+        ('Un composé de formule\n(I) dans laquelle R est un alkyle.', ['Un composé de formule (I) dans laquelle R est un alkyle.']),
+        ("un angle de\n90° par rapport à l'axe.", ["un angle de 90° par rapport à l'axe."]),
+        ("Selon l'équation\n(1) on obtient x.", ["Selon l'équation (1) on obtient x."]),
+        ('La pièce\n(A) est fixée.', ['La pièce (A) est fixée.']),
+        ('Un élément\n— dit primaire — est fixé.', ['Un élément — dit primaire — est fixé.']),
     ],
 )
 def test_indented_items_split_and_abbreviations_join(tmp_path, block, expected):
