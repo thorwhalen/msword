@@ -114,8 +114,21 @@ def _weak_kind(text: str) -> str | None:
 
 
 def _ends_clause(text: str) -> bool:
-    """Whether a line ends a clause, ignoring closing emphasis marks and quotes."""
-    return text.rstrip("*_»”\"' ").endswith(_CLAUSE_END)
+    """Whether a line ends a clause, ignoring closing emphasis marks, quotes and parentheses."""
+    return text.rstrip("*_»”\"') ").endswith(_CLAUSE_END)
+
+
+def _next_item(previous: str | None, line: str) -> bool:
+    """Whether ``line`` starts the item after ``previous``: same kind and, when numbered, the next number.
+
+    >>> _next_item("1° un bras", "2° un pivot"), _next_item("1° un bras incliné à", "45° de l'axe")
+    (True, False)
+    """
+    kind = _weak_kind(line)
+    if previous is None or kind is None or kind != _weak_kind(previous):
+        return False
+    a, b = (re.match(r"\D*(\d*)", t).group(1) for t in (previous, line))
+    return not a or int(b) == int(a) + 1
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -331,7 +344,8 @@ def write_docx(
                 and (
                     not words
                     or _ends_clause(words[-1])
-                    or _weak_kind(words[0]) == _weak_kind(line.lstrip())  # the next item of the same list
+                    # the next item of the same list as the paragraph's last item line
+                    or _next_item(next((w for w in reversed(words) if _weak_kind(w)), None), line.lstrip())
                 )
             )
             or _BOLD_LINE.fullmatch(line.strip())

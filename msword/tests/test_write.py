@@ -334,6 +334,9 @@ def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
         ('Procédé :\n1°) chauffer ;\n2°) refroidir.', ['Procédé :', '1°) chauffer ;', '2°) refroidir.']),
         ('Comment faire ?\n(1) chauffer', ['Comment faire ?', '(1) chauffer']),
         ('(1) on chauffe le\n90° environ.', ['(1) on chauffe le 90° environ.']),
+        ("1° un bras incliné à\n45° par rapport à l'axe ;\n2° un pivot.", ["1° un bras incliné à 45° par rapport à l'axe ;", '2° un pivot.']),
+        ('Le procédé comprend\n(1) chauffer\n(2) refroidir', ['Le procédé comprend (1) chauffer', '(2) refroidir']),
+        ('Les étapes (suivantes :)\n(1) chauffer', ['Les étapes (suivantes :)', '(1) chauffer']),
     ],
 )
 def test_indented_items_split_and_abbreviations_join(tmp_path, block, expected):
