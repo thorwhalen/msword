@@ -89,6 +89,11 @@ _ITALIC = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])")
 _NUMBER = re.compile(r"(\d+)")
 _TABLE_RULE = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
 _CELL_SPLIT = re.compile(r"(?<!\\)\|")
+# a line starting with one of these is a new paragraph even without a blank line above:
+# a numbered or lettered item (claims and their steps), a bracketed marker ([Fig 1], [0001]),
+# an en-dash or round bullet
+_STARTS_PARA = re.compile(r"(\d+[.)]|\(?[a-z]{1,3}[.)]|\[[^\]]+\]|[–•])\s")
+_BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
@@ -236,7 +241,9 @@ def write_docx(
     normal.paragraph_format.line_spacing = fmt.line_spacing
 
     def para(text, *, bold=False):
-        doc.add_paragraph().add_run(text).bold = bold
+        p = doc.add_paragraph()
+        p.add_run(text).bold = bold
+        return p
 
     pending: list[list[str]] = []
     n_tables = 0
@@ -285,21 +292,31 @@ def write_docx(
             flush_para()
             title = plain_text(line.lstrip("#").strip())
             para(section_tags.get(_norm(title), title), bold=True)
-        elif re.match(r"[-*+] ", line):
+        elif re.match(r"\s*[-*+] ", line):  # a bullet, nested ones too
             flush_para()
             prefix = fmt.bullet
-            words.append(line[2:].strip())
-        elif re.match(r"\d+[.)]\s", line):  # a numbered item (a claim): its own paragraph
+            words.append(line.lstrip()[2:].strip())
+        elif (
+            _STARTS_PARA.match(line)
+            or _BOLD_LINE.fullmatch(line.strip())
+            or (prefix and not raw[:1].isspace())  # an unindented line ends a bullet
+        ):
             flush_para()
             words.append(line.strip())
         else:
-            words.append(line.strip())  # a paragraph, or a bullet's continuation
+            words.append(line.strip())  # a wrapped line, or an indented bullet continuation
+        if _BOLD_LINE.fullmatch(line.strip()):  # a bold line is a heading of its own
+            flush_para()
+        elif raw.rstrip("\r").endswith("  ") or line.endswith("\\"):  # a Markdown hard break
+            words[-1] = words[-1].removesuffix("\\").rstrip()
+            flush_para()
     flush_para()
     flush_table()
 
     for n, path in numbered:
-        para(fmt.figure_tag.format(n=n))
+        para(fmt.figure_tag.format(n=n)).paragraph_format.keep_with_next = True
         doc.add_picture(str(path), width=Cm(_figure_width_cm(path, fmt)))
+        doc.paragraphs[-1].paragraph_format.line_spacing = 1  # the figure's own height only
 
     props = doc.core_properties  # no author, no editor, no comments: offices read these
     props.author = props.last_modified_by = props.comments = ""

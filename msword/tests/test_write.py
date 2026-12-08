@@ -245,3 +245,54 @@ def test_flatten_keeps_16_bit_grey_and_exif_rotation(tmp_path):
     im.save(photo, exif=exif)
     flatten(photo)
     assert Image.open(photo).size == (50, 100)
+
+
+@pytest.mark.parametrize(
+    "block, expected",
+    [
+        ("1. Procédé comprenant :\na) une première étape ;\nb) une seconde étape.",
+        ["1. Procédé comprenant :", "a) une première étape ;", "b) une seconde étape."]),
+        ("[Fig 1] représente A.\n[Fig 2] représente B.", ["[Fig 1] représente A.", "[Fig 2] représente B."]),
+        ("[0001] Un.\n[0002] Deux.", ["[0001] Un.", "[0002] Deux."]),
+        ("Un capteur :\n– un premier ;\n• un second.", ["Un capteur :", "– un premier ;", "• un second."]),
+        ("**Exemple 1**\nOn mélange.", ["Exemple 1", "On mélange."]),
+        ("Ligne une  \nLigne deux", ["Ligne une", "Ligne deux"]),
+        ("Ligne une\\\nLigne deux", ["Ligne une", "Ligne deux"]),
+    ],
+)
+def test_lines_that_start_an_item_stay_their_own_paragraph(tmp_path, block, expected):
+    out = tmp_path / "f.docx"
+    write_docx(MD.replace("An abstract.", block), out)
+    texts = _texts(out)
+    i = texts.index("Abrégé")
+    assert texts[i + 1 :] == expected
+
+
+def test_bullets_nested_and_followed_by_an_unindented_line(tmp_path):
+    block = "- un élément,\n  continué\n  - un sous-élément\n- un second élément,\ncaractérisé en ce que X."
+    out = tmp_path / "f.docx"
+    write_docx(MD.replace("An abstract.", block), out)
+    texts = _texts(out)
+    b = INPI_2019.bullet
+    assert texts[texts.index("Abrégé") + 1 :] == [
+        b + "un élément, continué", b + "un sous-élément", b + "un second élément,", "caractérisé en ce que X."
+    ]
+
+
+def test_a_figure_tag_is_kept_with_its_figure(tmp_path):
+    out = tmp_path / "f.docx"
+    write_docx(MD, out, figures=[_fig(tmp_path / "fig1.png")])
+    paras = Document(str(out)).paragraphs
+    tag = next(p for p in paras if p.text == "[Fig 1]")
+    assert tag.paragraph_format.keep_with_next
+
+
+def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
+    from PIL import Image
+
+    from msword.figures import flatten
+
+    p = tmp_path / "g.tiff"
+    Image.new("I", (10, 10), 20000).save(p)
+    flatten(p)
+    assert Image.open(p).convert("L").getextrema() == (0, 0)  # dark grey: black, as for I;16

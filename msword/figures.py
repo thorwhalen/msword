@@ -34,9 +34,13 @@ def flatten(path: PathLike, *, threshold: int = BW_THRESHOLD) -> Path:
 
     src = Image.open(path)
     dpi = src.info.get("dpi")
+    dpi = dpi if dpi and min(dpi) >= 72 else None  # a TIFF without resolution says (1, 1)
     src = ImageOps.exif_transpose(src)  # a phone photo's rotation is applied, not lost
     if src.mode in ("I", "F") or src.mode.startswith("I;16"):  # 16-bit/float: to 8 bits first
-        hi = 65535 if src.mode.startswith("I;16") else max(src.convert("F").getextrema()[1], 255)
+        top = src.convert("F").getextrema()[1]
+        hi = 65535 if src.mode.startswith("I;16") else next(
+            (h for h in (255, 65535) if top <= h), top
+        )
         src = src.convert("F").point(lambda v: v * 255 / hi).convert("L")
     im = src.convert("RGBA")
     flat = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("L")
