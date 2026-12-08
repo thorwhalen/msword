@@ -296,3 +296,26 @@ def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
     Image.new("I", (10, 10), 20000).save(p)
     flatten(p)
     assert Image.open(p).convert("L").getextrema() == (0, 0)  # dark grey: black, as for I;16
+
+
+@pytest.mark.parametrize(
+    "block, expected",
+    [
+        ("1. Procédé comprenant :\n   a) une première étape ;\n   b) une seconde étape.",
+         ["1. Procédé comprenant :", "a) une première étape ;", "b) une seconde étape."]),
+        ("  1. Une revendication.\n  2. Une autre.", ["1. Une revendication.", "2. Une autre."]),
+        ("Des vis, des écrous\netc. qui sont fixés.", ["Des vis, des écrous etc. qui sont fixés."]),
+    ],
+)
+def test_indented_items_split_and_abbreviations_join(tmp_path, block, expected):
+    out = tmp_path / "f.docx"
+    write_docx(MD.replace("An abstract.", block), out)
+    texts = _texts(out)
+    assert texts[texts.index("Abrégé") + 1 :] == expected
+
+
+def test_trailing_spaces_on_a_tag_or_heading_are_harmless(tmp_path):
+    md = MD.replace("Abrégé\n", "Abrégé  \n").replace("# Plain heading", "# Plain heading  ")
+    out = tmp_path / "f.docx"
+    write_docx(md, out)
+    assert "Abrégé" in _texts(out) and "" not in _texts(out)

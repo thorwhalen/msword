@@ -39,7 +39,7 @@ def flatten(path: PathLike, *, threshold: int = BW_THRESHOLD) -> Path:
     if src.mode in ("I", "F") or src.mode.startswith("I;16"):  # 16-bit/float: to 8 bits first
         top = src.convert("F").getextrema()[1]
         hi = 65535 if src.mode.startswith("I;16") else next(
-            (h for h in (255, 65535) if top <= h), top
+            (h for h in ((1.0,) if src.mode == "F" else ()) + (255, 65535) if top <= h), top
         )
         src = src.convert("F").point(lambda v: v * 255 / hi).convert("L")
     im = src.convert("RGBA")

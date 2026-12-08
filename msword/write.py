@@ -92,7 +92,9 @@ _CELL_SPLIT = re.compile(r"(?<!\\)\|")
 # a line starting with one of these is a new paragraph even without a blank line above:
 # a numbered or lettered item (claims and their steps), a bracketed marker ([Fig 1], [0001]),
 # an en-dash or round bullet
-_STARTS_PARA = re.compile(r"(\d+[.)]|\(?[a-z]{1,3}[.)]|\[[^\]]+\]|[–•])\s")
+_STARTS_PARA = re.compile(
+    r"(\d+[.)]|\(?(?:[a-z]|[ivxlc]{1,4})[.)]|\(?[a-z]{2,3}\)|\[[^\]]+\]|[–•])\s"
+)  # one letter or a roman numeral before a dot, so "etc." or "fig." in a wrapped line joins
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -266,8 +268,9 @@ def write_docx(
 
     def flush_para():
         nonlocal prefix
-        if words:
-            para(prefix + plain_text(" ".join(words)))
+        text = plain_text(" ".join(w for w in words if w))
+        if text:
+            para(prefix + text)
         words.clear()
         prefix = ""
 
@@ -297,7 +300,7 @@ def write_docx(
             prefix = fmt.bullet
             words.append(line.lstrip()[2:].strip())
         elif (
-            _STARTS_PARA.match(line)
+            _STARTS_PARA.match(line.lstrip())
             or _BOLD_LINE.fullmatch(line.strip())
             or (prefix and not raw[:1].isspace())  # an unindented line ends a bullet
         ):
@@ -307,7 +310,7 @@ def write_docx(
             words.append(line.strip())  # a wrapped line, or an indented bullet continuation
         if _BOLD_LINE.fullmatch(line.strip()):  # a bold line is a heading of its own
             flush_para()
-        elif raw.rstrip("\r").endswith("  ") or line.endswith("\\"):  # a Markdown hard break
+        elif words and (raw.rstrip("\r").endswith("  ") or line.endswith("\\")):  # a Markdown hard break
             words[-1] = words[-1].removesuffix("\\").rstrip()
             flush_para()
     flush_para()
