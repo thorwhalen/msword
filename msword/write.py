@@ -102,8 +102,17 @@ _STARTS_PARA = re.compile(
 )  # one letter or a real roman numeral before a dot, so "etc." or "ici." in a wrapped line joins
 # these also appear mid-sentence in patent text (reference signs "(2)", formula "(I)", "90°",
 # an em-dash aside): they start an item only after a line that ends a clause
-_WEAK_MARKERS = (r"\(\d+°?\)", r"\([A-Z]\)", r"\d+°\)?", r"—")  # one kind each: (1), (A), 1°, em dash
-_STARTS_ITEM_AFTER_CLAUSE = re.compile("|".join(f"(?P<k{i}>{m})" for i, m in enumerate(_WEAK_MARKERS)) + r"(?=\s)")
+_WEAK_MARKERS = (
+    r"\(\d+°?\)",
+    r"\([A-Z]\)",
+    r"\d+°\)?",
+    r"—",
+)  # one kind each: (1), (A), 1°, em dash
+_STARTS_ITEM_AFTER_CLAUSE = re.compile(
+    "(?:"
+    + "|".join(f"(?P<k{i}>{m})" for i, m in enumerate(_WEAK_MARKERS))
+    + r")(?=\s)"  # a space after any marker
+)
 _CLAUSE_END = (":", ";", ".", "?", "!")
 
 
@@ -127,8 +136,14 @@ def _next_item(previous: str | None, line: str) -> bool:
     kind = _weak_kind(line)
     if previous is None or kind is None or kind != _weak_kind(previous):
         return False
-    a, b = (re.match(r"\(?(\d*)", t).group(1) for t in (previous, line))  # the marker's own number, if any
-    return not a or (len(a) < 10 and len(b) < 10 and int(b) == int(a) + 1)  # no huge-int parse
+    a, b = (
+        re.match(r"\(?(\d*)", t).group(1) for t in (previous, line)
+    )  # the marker's own number, if any
+    return not a or (
+        len(a) < 10 and len(b) < 10 and int(b) == int(a) + 1
+    )  # no huge-int parse
+
+
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -263,7 +278,9 @@ def write_docx(
     body = lines[start:]
     for i, line in enumerate(body, start + 1):
         if _XML_ILLEGAL.search(line):
-            raise FilingFormatError(f"line {i}: a control character Word cannot store: {line!r}")
+            raise FilingFormatError(
+                f"line {i}: a control character Word cannot store: {line!r}"
+            )
     tags = {_norm(t): t for t in fmt.tags}  # a tag is written as the office spells it
     section_tags = {_norm(k): v for k, v in fmt.section_tags.items()}
 
@@ -317,7 +334,9 @@ def write_docx(
             raise FilingFormatError("code fences are not allowed in a filing")
         if line.startswith("|"):
             flush_para()
-            if len(pending) == 1 and not rule_seen and _TABLE_RULE.match(line):  # the |---| under the header
+            if (
+                len(pending) == 1 and not rule_seen and _TABLE_RULE.match(line)
+            ):  # the |---| under the header
                 rule_seen = True
                 continue
             pending.append(_cells(line))
@@ -344,8 +363,13 @@ def write_docx(
                 and (
                     not words
                     or _ends_clause(words[-1])
-                    # the next item after any line of the paragraph (a wrapped line may start "45°")
-                    or any(_next_item(w, line.lstrip()) for w in words)
+                    # the next item after the paragraph's first line (an item) or its last item
+                    # line; not after any line, since wrapped prose may start with a reference sign
+                    or _next_item(words[0], line.lstrip())
+                    or _next_item(
+                        next((w for w in reversed(words) if _weak_kind(w)), None),
+                        line.lstrip(),
+                    )
                 )
             )
             or _BOLD_LINE.fullmatch(line.strip())
@@ -356,10 +380,14 @@ def write_docx(
         else:
             if not fmt.join_wrapped_lines:
                 flush_para()
-            words.append(line.strip())  # a wrapped line, or an indented bullet continuation
+            words.append(
+                line.strip()
+            )  # a wrapped line, or an indented bullet continuation
         if _BOLD_LINE.fullmatch(line.strip()):  # a bold line is a heading of its own
             flush_para()
-        elif words and (raw.rstrip("\r").endswith("  ") or line.endswith("\\")):  # a Markdown hard break
+        elif words and (
+            raw.rstrip("\r").endswith("  ") or line.endswith("\\")
+        ):  # a Markdown hard break
             words[-1] = words[-1].removesuffix("\\").rstrip()
             flush_para()
     flush_para()
@@ -368,7 +396,9 @@ def write_docx(
     for n, path in numbered:
         para(fmt.figure_tag.format(n=n)).paragraph_format.keep_with_next = True
         doc.add_picture(str(path), width=Cm(_figure_width_cm(path, fmt)))
-        doc.paragraphs[-1].paragraph_format.line_spacing = 1  # the figure's own height only
+        doc.paragraphs[
+            -1
+        ].paragraph_format.line_spacing = 1  # the figure's own height only
 
     props = doc.core_properties  # no author, no editor, no comments: offices read these
     props.author = props.last_modified_by = props.comments = ""
