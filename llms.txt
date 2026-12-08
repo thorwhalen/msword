@@ -11,7 +11,7 @@
 - [msword.base](_autosummary/msword.base.html.md): Module for Managing Local MS Word Documents
 - [msword.figures](_autosummary/msword.figures.html.md): Black-and-white figures for filings: opaque 1-bit PNGs from graphviz or matplotlib.
 - [msword.write](_autosummary/msword.write.html.md): Write a Word file in a filing office’s required structure, from restricted Markdown.
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-04 20:34 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-08 17:53 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
 
 ## Optional
 

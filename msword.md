@@ -1,4 +1,4 @@
-> built 2026-12-04 20:34 UTC from f2c0bb8 (master) · msword 0.0.9. Details: build_info.json
+> built 2026-12-08 17:53 UTC from a07a6c8 (master) · msword 0.0.10. Details: build_info.json
 
 # index.html.md
 
@@ -576,7 +576,7 @@ making them black-and-white and opaque.
 | [`FilingFormatError`](_autosummary/msword.write.html.md#msword.write.FilingFormatError)   | The draft does not satisfy the filing format (a tag missing or out of order).   |
 |----------------------------------------------------------------------|---------------------------------------------------------------------------------|
 
-### *class* msword.write.FilingFormat(tags=('Description', 'Titre: ', 'Revendications', 'Abrégé'), section_tags=<factory>, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid')
+### *class* msword.write.FilingFormat(tags=('Description', 'Titre: ', 'Revendications', 'Abrégé'), section_tags=<factory>, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid', page_cm=(21.0, 29.7), margin_cm=2.5, figure_tag_room_cm=2.0, join_wrapped_lines=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -586,7 +586,11 @@ A filing office’s rules for the .docx it parses. All fields default to INPI (2
 Markdown heading -> the tag the office recognises (other headings stay short bold
 paragraphs). `table_tag` / `figure_tag`: introduce a table / figure (`{n}`).
 `figure_glob`: which files of a figure folder are figures; the number is the
-first integer in the file name.
+first integer in the file name. `page_cm` and `margin_cm`: the page (A4) and its
+margins; a figure is scaled to fit the text area (at most `figure_width_cm` wide),
+keeping its proportions. `join_wrapped_lines`: join consecutive plain lines into one
+paragraph, as Markdown does (a line starting an item still starts its own); off, each
+line is its own paragraph, for sources written one line per paragraph.
 
 ### *exception* msword.write.FilingFormatError
 
@@ -612,7 +616,7 @@ Drop Markdown emphasis and code marks, keep the words.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### msword.write.write_docx(source, out_path, , figures=None, filing_format=FilingFormat(tags=('Description', 'Titre :', 'Revendications', 'Abrégé'), section_tags={'Technique antérieure et problème technique': 'Technique antérieure', 'Description détaillée de modes de réalisation': 'Description détaillée'}, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid'))
+### msword.write.write_docx(source, out_path, , figures=None, filing_format=FilingFormat(tags=('Description', 'Titre :', 'Revendications', 'Abrégé'), section_tags={'Technique antérieure et problème technique': 'Technique antérieure', 'Description détaillée de modes de réalisation': 'Description détaillée'}, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid', page_cm=(21.0, 29.7), margin_cm=2.5, figure_tag_room_cm=2.0, join_wrapped_lines=False))
 
 Write `out_path` (a .docx) from restricted Markdown.
 
@@ -638,16 +642,18 @@ anything when a tag is missing or out of order.
 
 # About this build
 
-This documentation was built on **2026-12-04 20:34 UTC** from commit <a href="https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35"><code>f2c0bb8</code></a> on branch <code>master</code>, for **msword 0.0.9** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 17:53 UTC** from commit <a href="https://github.com/thorwhalen/msword/commit/a07a6c89edaa8c028075607f1bc76c2f45d70ae7"><code>a07a6c8</code></a> on branch <code>master</code>, for **msword 0.0.10** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.10) is behind the latest release on PyPI (0.0.11): `pip install msword` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35"><code>f2c0bb8155c92c0e7719d923425ecfb667713b35</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/msword/commit/a07a6c89edaa8c028075607f1bc76c2f45d70ae7"><code>a07a6c89edaa8c028075607f1bc76c2f45d70ae7</code></a> |
 | Branch              | <code>master</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -658,9 +664,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/msword</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/msword/actions/runs/47419634208">47419634208</a>    |
+| Run          | <a href="https://github.com/thorwhalen/msword/actions/runs/48123299097">48123299097</a>    |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>f2c0bb8155c92c0e7719d923425ecfb667713b35</code> (in the history of the built commit) |
+| Event commit | <code>a07a6c89edaa8c028075607f1bc76c2f45d70ae7</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -685,13 +691,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/msword/0.0.9/">0.0.9</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/msword/0.0.11/">0.0.11</a>, newer than the documented version (0.0.10).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/msword && cd msword
-git checkout f2c0bb8155c92c0e7719d923425ecfb667713b35
+git checkout a07a6c89edaa8c028075607f1bc76c2f45d70ae7
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

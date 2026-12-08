@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-04T20:34:05Z",
+  "built_at": "2026-12-08T17:53:01Z",
   "package": {
     "name": "msword",
-    "version": "0.0.9",
+    "version": "0.0.10",
     "display_name": "msword",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "f2c0bb8155c92c0e7719d923425ecfb667713b35",
-    "short_commit": "f2c0bb8",
+    "commit": "a07a6c89edaa8c028075607f1bc76c2f45d70ae7",
+    "short_commit": "a07a6c8",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/msword",
-    "commit_url": "https://github.com/thorwhalen/msword/commit/f2c0bb8155c92c0e7719d923425ecfb667713b35",
+    "commit_url": "https://github.com/thorwhalen/msword/commit/a07a6c89edaa8c028075607f1bc76c2f45d70ae7",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/msword",
-    "sha": "f2c0bb8155c92c0e7719d923425ecfb667713b35",
+    "sha": "a07a6c89edaa8c028075607f1bc76c2f45d70ae7",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47419634208",
-    "run_url": "https://github.com/thorwhalen/msword/actions/runs/47419634208",
+    "run_id": "48123299097",
+    "run_url": "https://github.com/thorwhalen/msword/actions/runs/48123299097",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.9",
-    "relation": "same",
+    "latest": "0.0.11",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/msword && cd msword\ngit checkout f2c0bb8155c92c0e7719d923425ecfb667713b35\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/msword && cd msword\ngit checkout a07a6c89edaa8c028075607f1bc76c2f45d70ae7\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.10) is behind the latest release on PyPI (0.0.11): `pip install msword` gives newer code than these docs describe."
+    ]
   }
 }
