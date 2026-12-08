@@ -338,6 +338,8 @@ def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
         ('Le procédé comprend\n(1) chauffer\n(2) refroidir', ['Le procédé comprend (1) chauffer', '(2) refroidir']),
         ('Les étapes (suivantes :)\n(1) chauffer', ['Les étapes (suivantes :)', '(1) chauffer']),
         ('(A) un bras de 3 cm\n(B) un pivot de 7 cm', ['(A) un bras de 3 cm', '(B) un pivot de 7 cm']),
+        ("1° un bras incliné à\n45° par rapport à l'horizontale\n2° un pivot", ["1° un bras incliné à 45° par rapport à l'horizontale", '2° un pivot']),
+        ('(1) un bras relié au\n(3) socle\n(2) un pivot', ['(1) un bras relié au (3) socle', '(2) un pivot']),
         ('— un bras de 3 cm\n— un pivot', ['— un bras de 3 cm', '— un pivot']),
     ],
 )
@@ -379,5 +381,6 @@ def test_flatten_reads_a_float_image_in_0_1(tmp_path):
 def test_lettered_and_dashed_items_with_numbers_in_their_text_write_in_both_modes(tmp_path):
     for join in (False, True):
         fmt = replace(INPI_2019, join_wrapped_lines=join)
-        for md in ("(A) un bras de 3 cm\n(B) un pivot", "— 2 bras\n— un pivot"):
+        huge = "1" * 5000
+        for md in ("(A) un bras de 3 cm\n(B) un pivot", "— 2 bras\n— un pivot", f"({huge}) a\n({huge}) b"):
             write_docx(MD.replace("An abstract.", md), tmp_path / "f.docx", filing_format=fmt)  # no error

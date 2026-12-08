@@ -128,7 +128,7 @@ def _next_item(previous: str | None, line: str) -> bool:
     if previous is None or kind is None or kind != _weak_kind(previous):
         return False
     a, b = (re.match(r"\(?(\d*)", t).group(1) for t in (previous, line))  # the marker's own number, if any
-    return not a or int(b) == int(a) + 1
+    return not a or (len(a) < 10 and len(b) < 10 and int(b) == int(a) + 1)  # no huge-int parse
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -344,8 +344,8 @@ def write_docx(
                 and (
                     not words
                     or _ends_clause(words[-1])
-                    # the next item of the same list as the paragraph's last item line
-                    or _next_item(next((w for w in reversed(words) if _weak_kind(w)), None), line.lstrip())
+                    # the next item after any line of the paragraph (a wrapped line may start "45°")
+                    or any(_next_item(w, line.lstrip()) for w in words)
                 )
             )
             or _BOLD_LINE.fullmatch(line.strip())
