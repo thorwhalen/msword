@@ -200,6 +200,14 @@ def test_a_wrapped_paragraph_stays_one_paragraph(tmp_path):
     assert {"1. A claim.", "2. Another claim, wrapped."} <= set(_texts(claims.path))
 
 
+def test_a_dash_row_right_under_the_rule_is_kept(tmp_path):
+    md = MD.replace("| 1 | 2 |", "| - | - |\n| 1 | 2 |")
+    out = tmp_path / "f.docx"
+    write_docx(md, out)
+    rows = [[c.text for c in r.cells] for r in Document(str(out)).tables[0].rows]
+    assert rows == [["a", "b"], ["-", "-"], ["1", "2"]]
+
+
 def test_table_rows_that_look_like_rules_and_escaped_pipes(tmp_path):
     md = MD.replace("| 1 | 2 |", "| 1 | 2 |\n| - | - |\n|   |   |\n| a \\| b | 2 |")
     out = tmp_path / "f.docx"
@@ -319,6 +327,13 @@ def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
         ("Selon l'équation\n(1) on obtient x.", ["Selon l'équation (1) on obtient x."]),
         ('La pièce\n(A) est fixée.', ['La pièce (A) est fixée.']),
         ('Un élément\n— dit primaire — est fixé.', ['Un élément — dit primaire — est fixé.']),
+        ('Procédé :\n(1) chauffer\n(2) refroidir', ['Procédé :', '(1) chauffer', '(2) refroidir']),
+        ('1° chauffer\n2° refroidir', ['1° chauffer', '2° refroidir']),
+        ('— chauffer\n— refroidir', ['— chauffer', '— refroidir']),
+        ('Les étapes *suivantes :*\n(1) chauffer ;\n(2) refroidir.', ['Les étapes suivantes :', '(1) chauffer ;', '(2) refroidir.']),
+        ('Procédé :\n1°) chauffer ;\n2°) refroidir.', ['Procédé :', '1°) chauffer ;', '2°) refroidir.']),
+        ('Comment faire ?\n(1) chauffer', ['Comment faire ?', '(1) chauffer']),
+        ('(1) on chauffe le\n90° environ.', ['(1) on chauffe le 90° environ.']),
     ],
 )
 def test_indented_items_split_and_abbreviations_join(tmp_path, block, expected):

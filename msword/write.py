@@ -102,8 +102,20 @@ _STARTS_PARA = re.compile(
 )  # one letter or a real roman numeral before a dot, so "etc." or "ici." in a wrapped line joins
 # these also appear mid-sentence in patent text (reference signs "(2)", formula "(I)", "90°",
 # an em-dash aside): they start an item only after a line that ends a clause
-_STARTS_ITEM_AFTER_CLAUSE = re.compile(r"(\(\d+\)|\([A-Z]\)|\d+°|—)\s")
-_CLAUSE_END = (":", ";", ".")
+_WEAK_MARKERS = (r"\(\d+°?\)", r"\([A-Z]\)", r"\d+°\)?", r"—")  # one kind each: (1), (A), 1°, em dash
+_STARTS_ITEM_AFTER_CLAUSE = re.compile("|".join(f"(?P<k{i}>{m})" for i, m in enumerate(_WEAK_MARKERS)) + r"(?=\s)")
+_CLAUSE_END = (":", ";", ".", "?", "!")
+
+
+def _weak_kind(text: str) -> str | None:
+    """Which kind of mid-sentence-prone marker starts ``text`` (see ``_WEAK_MARKERS``), if any."""
+    m = _STARTS_ITEM_AFTER_CLAUSE.match(text)
+    return m.lastgroup if m else None
+
+
+def _ends_clause(text: str) -> bool:
+    """Whether a line ends a clause, ignoring closing emphasis marks and quotes."""
+    return text.rstrip("*_»”\"' ").endswith(_CLAUSE_END)
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -259,8 +271,10 @@ def write_docx(
     pending: list[list[str]] = []
     n_tables = 0
 
+    rule_seen = False  # the current table's header rule was read
+
     def flush_table():
-        nonlocal n_tables
+        nonlocal n_tables, rule_seen
         if not pending:
             return
         n_tables += 1
@@ -271,6 +285,7 @@ def write_docx(
             for j, cell in enumerate(row):
                 table.cell(i, j).text = plain_text(cell)
         pending.clear()
+        rule_seen = False
 
     words: list[str] = []  # the paragraph being read: wrapped lines join into one
     prefix = ""
@@ -289,7 +304,8 @@ def write_docx(
             raise FilingFormatError("code fences are not allowed in a filing")
         if line.startswith("|"):
             flush_para()
-            if len(pending) == 1 and _TABLE_RULE.match(line):  # the |---| under the header
+            if len(pending) == 1 and not rule_seen and _TABLE_RULE.match(line):  # the |---| under the header
+                rule_seen = True
                 continue
             pending.append(_cells(line))
             continue
@@ -311,8 +327,12 @@ def write_docx(
         elif (
             _STARTS_PARA.match(line.lstrip())
             or (
-                _STARTS_ITEM_AFTER_CLAUSE.match(line.lstrip())
-                and (not words or words[-1].endswith(_CLAUSE_END))
+                _weak_kind(line.lstrip())
+                and (
+                    not words
+                    or _ends_clause(words[-1])
+                    or _weak_kind(words[0]) == _weak_kind(line.lstrip())  # the next item of the same list
+                )
             )
             or _BOLD_LINE.fullmatch(line.strip())
             or (prefix and not raw[:1].isspace())  # an unindented line ends a bullet
