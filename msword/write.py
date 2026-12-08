@@ -136,6 +136,8 @@ def _next_item(previous: str | None, line: str) -> bool:
     kind = _weak_kind(line)
     if previous is None or kind is None or kind != _weak_kind(previous):
         return False
+    if kind == "k1":  # (A) then (B): the next letter
+        return ord(line[1]) == ord(previous[1]) + 1
     a, b = (
         re.match(r"\(?(\d*)", t).group(1) for t in (previous, line)
     )  # the marker's own number, if any
@@ -367,7 +369,14 @@ def write_docx(
                     # line; not after any line, since wrapped prose may start with a reference sign
                     or _next_item(words[0], line.lstrip())
                     or _next_item(
-                        next((w for w in reversed(words) if _weak_kind(w)), None),
+                        next(
+                            (
+                                w
+                                for w in reversed(words)
+                                if _weak_kind(w) == _weak_kind(line.lstrip())
+                            ),
+                            None,
+                        ),
                         line.lstrip(),
                     )
                 )

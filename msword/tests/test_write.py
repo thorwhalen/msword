@@ -342,6 +342,8 @@ def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
         ('On fait réagir le composé de formule\n(I) avec le réactif\n(5) pour obtenir le composé\n(B) recherché.', ['On fait réagir le composé de formule (I) avec le réactif (5) pour obtenir le composé (B) recherché.']),
         ('le bras est incliné de\n1° puis de\n5° puis de\n2° environ.', ['le bras est incliné de 1° puis de 5° puis de 2° environ.']),
         ('pousse le levier\n(3) contre le ressort ;\n(4), lequel rappelle.', ['pousse le levier (3) contre le ressort ; (4), lequel rappelle.']),
+        ('Le procédé comprend\n(1) chauffer le bras à\n45° environ\n(2) refroidir', ['Le procédé comprend (1) chauffer le bras à 45° environ', '(2) refroidir']),
+        ('Le dispositif comprend\n— un bras relié au\n(3) socle\n— un pivot', ['Le dispositif comprend — un bras relié au (3) socle', '— un pivot']),
         ("1° un bras incliné à\n45° par rapport à l'horizontale\n2° un pivot", ["1° un bras incliné à 45° par rapport à l'horizontale", '2° un pivot']),
         ('(1) un bras relié au\n(3) socle\n(2) un pivot', ['(1) un bras relié au (3) socle', '(2) un pivot']),
         ('— un bras de 3 cm\n— un pivot', ['— un bras de 3 cm', '— un pivot']),
