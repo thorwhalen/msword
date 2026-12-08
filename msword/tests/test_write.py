@@ -171,3 +171,77 @@ def test_str_path_nfd_nbsp_fences_and_figure_errors(tmp_path):
 def test_heading_tag_is_refused_with_a_useful_message(tmp_path):
     with pytest.raises(FilingFormatError, match="not a heading"):
         write_docx(MD.replace("\nRevendications\n", "\n# Revendications\n"), tmp_path / "f.docx")
+
+
+def test_nfd_and_no_break_space_tags_are_written_as_the_office_spells_them(tmp_path):
+    import unicodedata
+
+    md = unicodedata.normalize("NFD", MD).replace("Titre :", "Titre :")
+    out = tmp_path / "f.docx"
+    write_docx(md, out)
+    texts = _texts(out)
+    assert [t for t in texts if t in INPI_2019.tags] == list(INPI_2019.tags)
+    assert "Technique antérieure" in texts  # NFD heading still mapped
+    assert all(t == unicodedata.normalize("NFC", t) for t in texts)
+
+
+def test_a_wrapped_paragraph_stays_one_paragraph(tmp_path):
+    md = MD.replace("An abstract.", "An abstract that the author\nwrapped at eighty columns.")
+    md = md.replace("- first item", "- first item\n  continued")
+    out = tmp_path / "f.docx"
+    write_docx(md, out)
+    texts = _texts(out)
+    assert "An abstract that the author wrapped at eighty columns." in texts
+    assert INPI_2019.bullet + "first item continued" in texts
+    assert "Titre :" in texts and "A title" in texts  # a tag never joins the next line
+    claims = write_docx(MD.replace("1. A claim.", "1. A claim.\n2. Another claim,\n   wrapped."), tmp_path / "c.docx")
+    assert {"1. A claim.", "2. Another claim, wrapped."} <= set(_texts(claims.path))
+
+
+def test_table_rows_that_look_like_rules_and_escaped_pipes(tmp_path):
+    md = MD.replace("| 1 | 2 |", "| 1 | 2 |\n| - | - |\n|   |   |\n| a \\| b | 2 |")
+    out = tmp_path / "f.docx"
+    write_docx(md, out)
+    table = Document(str(out)).tables[0]
+    rows = [[c.text for c in r.cells] for r in table.rows]
+    assert rows == [["a", "b"], ["1", "2"], ["-", "-"], ["", ""], ["a | b", "2"]]
+
+
+def test_a_figure_fits_the_a4_text_area(tmp_path):
+    from PIL import Image
+
+    tall = tmp_path / "fig1.png"
+    Image.new("RGB", (200, 800), "white").save(tall, dpi=(200, 200))
+    out = tmp_path / "f.docx"
+    write_docx(MD, out, figures=[tall])
+    doc = Document(str(out))
+    sec = doc.sections[0]
+    assert round(sec.page_width.cm, 1) == 21.0 and round(sec.page_height.cm, 1) == 29.7
+    shape = doc.inline_shapes[0]
+    text_h = sec.page_height - sec.top_margin - sec.bottom_margin
+    assert shape.height <= text_h and shape.width <= sec.page_width - 2 * sec.left_margin
+    assert abs(shape.height / shape.width - 4) < 0.01  # proportions kept
+
+
+def test_a_control_character_is_refused_with_its_line(tmp_path):
+    with pytest.raises(FilingFormatError, match="line"):
+        write_docx(MD.replace("An abstract.", "An\x0babstract."), tmp_path / "f.docx")
+    assert not (tmp_path / "f.docx").exists()
+
+
+def test_flatten_keeps_16_bit_grey_and_exif_rotation(tmp_path):
+    from PIL import Image
+
+    from msword.figures import flatten
+
+    grey = tmp_path / "g.png"
+    Image.new("I;16", (10, 10), 20000).save(grey)  # about 30% grey: dark, so black
+    flatten(grey)
+    assert Image.open(grey).convert("L").getextrema() == (0, 0)
+    photo = tmp_path / "p.jpg"
+    im = Image.new("RGB", (100, 50), "white")
+    exif = im.getexif()
+    exif[0x0112] = 6  # rotate 90° on display
+    im.save(photo, exif=exif)
+    flatten(photo)
+    assert Image.open(photo).size == (50, 100)

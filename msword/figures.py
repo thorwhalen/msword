@@ -30,12 +30,18 @@ PathLike = Union[str, Path]
 
 def flatten(path: PathLike, *, threshold: int = BW_THRESHOLD) -> Path:
     """Rewrite the image at ``path`` as an opaque 1-bit black-and-white PNG; return the path."""
-    from PIL import Image
+    from PIL import Image, ImageOps
 
-    im = Image.open(path).convert("RGBA")
+    src = Image.open(path)
+    dpi = src.info.get("dpi")
+    src = ImageOps.exif_transpose(src)  # a phone photo's rotation is applied, not lost
+    if src.mode in ("I", "F") or src.mode.startswith("I;16"):  # 16-bit/float: to 8 bits first
+        hi = 65535 if src.mode.startswith("I;16") else max(src.convert("F").getextrema()[1], 255)
+        src = src.convert("F").point(lambda v: v * 255 / hi).convert("L")
+    im = src.convert("RGBA")
     flat = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("L")
     bw = flat.point(lambda v: 255 if v > threshold else 0).convert("1")
-    bw.save(path, format="PNG")
+    bw.save(path, format="PNG", **({"dpi": dpi} if dpi else {}))
     return Path(path)
 
 

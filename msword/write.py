@@ -46,7 +46,9 @@ class FilingFormat:
     Markdown heading -> the tag the office recognises (other headings stay short bold
     paragraphs). ``table_tag`` / ``figure_tag``: introduce a table / figure (``{n}``).
     ``figure_glob``: which files of a figure folder are figures; the number is the
-    first integer in the file name.
+    first integer in the file name. ``page_cm`` and ``margin_cm``: the page (A4) and its
+    margins; a figure is scaled to fit the text area (at most ``figure_width_cm`` wide),
+    keeping its proportions.
     """
 
     tags: tuple[str, ...] = ("Description", "Titre :", "Revendications", "Abrégé")
@@ -65,6 +67,9 @@ class FilingFormat:
     line_spacing: float = 1.5
     figure_width_cm: float = 16
     table_style: str = "Table Grid"
+    page_cm: tuple[float, float] = (21.0, 29.7)
+    margin_cm: float = 2.5
+    figure_tag_room_cm: float = 2.0  # height kept for the figure's tag line
 
 
 INPI_2019 = FilingFormat()
@@ -82,6 +87,9 @@ class WriteReport:
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
 _ITALIC = re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])")
 _NUMBER = re.compile(r"(\d+)")
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+_CELL_SPLIT = re.compile(r"(?<!\\)\|")
+_XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
 def plain_text(text: str) -> str:
@@ -149,6 +157,32 @@ def _check_tags(lines: list[str], tags: tuple[str, ...]) -> int:
     return first
 
 
+def _cells(line: str) -> list[str]:
+    """A pipe-table row's cells; ``\\|`` is a pipe inside a cell.
+
+    >>> _cells("| a \\\\| b | 2 |")
+    ['a | b', '2']
+    """
+    inner = line.strip()
+    inner = inner[1:] if inner.startswith("|") else inner
+    inner = inner[:-1] if inner.endswith("|") and not inner.endswith("\\|") else inner
+    return [c.strip().replace("\\|", "|") for c in _CELL_SPLIT.split(inner)]
+
+
+def _figure_width_cm(path: Path, fmt: FilingFormat) -> float:
+    """The width that fits the figure in the text area, keeping its proportions."""
+    from docx.image.image import Image as DocxImage
+
+    img = DocxImage.from_file(str(path))
+    page_w, page_h = fmt.page_cm
+    max_w = min(fmt.figure_width_cm, page_w - 2 * fmt.margin_cm)
+    max_h = page_h - 2 * fmt.margin_cm - fmt.figure_tag_room_cm
+    w_in, h_in = img.width.inches, img.height.inches  # at the image's own DPI
+    if not w_in or not h_in:
+        return max_w
+    return min(max_w, max_h * w_in / h_in)
+
+
 def _read_source(source: Union[str, Path]) -> str:
     """The Markdown: a Path is read; a one-line str naming an existing file is read; any other str is the text."""
     if isinstance(source, Path):
@@ -181,12 +215,22 @@ def write_docx(
     anything when a tag is missing or out of order.
     """
     fmt = filing_format
-    text = _read_source(source)
+    text = unicodedata.normalize("NFC", _read_source(source))
     lines = text.split("\n")
     numbered = _numbered_figures(figures, fmt)
-    body = lines[_check_tags(lines, fmt.tags) :]
+    start = _check_tags(lines, fmt.tags)
+    body = lines[start:]
+    for i, line in enumerate(body, start + 1):
+        if _XML_ILLEGAL.search(line):
+            raise FilingFormatError(f"line {i}: a control character Word cannot store: {line!r}")
+    tags = {_norm(t): t for t in fmt.tags}  # a tag is written as the office spells it
+    section_tags = {_norm(k): v for k, v in fmt.section_tags.items()}
 
     doc = Document()
+    for section in doc.sections:
+        section.page_width, section.page_height = Cm(fmt.page_cm[0]), Cm(fmt.page_cm[1])
+        for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
+            setattr(section, side, Cm(fmt.margin_cm))
     normal = doc.styles["Normal"]
     normal.font.name, normal.font.size = fmt.font, Pt(fmt.size_pt)
     normal.paragraph_format.line_spacing = fmt.line_spacing
@@ -210,30 +254,52 @@ def write_docx(
                 table.cell(i, j).text = plain_text(cell)
         pending.clear()
 
+    words: list[str] = []  # the paragraph being read: wrapped lines join into one
+    prefix = ""
+
+    def flush_para():
+        nonlocal prefix
+        if words:
+            para(prefix + plain_text(" ".join(words)))
+        words.clear()
+        prefix = ""
+
     for raw in body:
         line = raw.rstrip()
         if line.lstrip().startswith(("```", "~~~")):
             raise FilingFormatError("code fences are not allowed in a filing")
         if line.startswith("|"):
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if not all(set(c) <= set("-: ") for c in cells):  # not the |---| rule
-                pending.append(cells)
+            flush_para()
+            if len(pending) == 1 and _TABLE_RULE.match(line):  # the |---| under the header
+                continue
+            pending.append(_cells(line))
             continue
         flush_table()
         if not line.strip() or line.strip() == "---":
+            flush_para()
             continue
-        if re.match(r"#+\s", line):
+        if _norm(line) in tags:
+            flush_para()
+            para(tags[_norm(line)])
+        elif re.match(r"#+\s", line):
+            flush_para()
             title = plain_text(line.lstrip("#").strip())
-            para(fmt.section_tags.get(title, title), bold=True)
+            para(section_tags.get(_norm(title), title), bold=True)
         elif re.match(r"[-*+] ", line):
-            para(fmt.bullet + plain_text(line[2:]))
+            flush_para()
+            prefix = fmt.bullet
+            words.append(line[2:].strip())
+        elif re.match(r"\d+[.)]\s", line):  # a numbered item (a claim): its own paragraph
+            flush_para()
+            words.append(line.strip())
         else:
-            para(plain_text(line.strip()))
+            words.append(line.strip())  # a paragraph, or a bullet's continuation
+    flush_para()
     flush_table()
 
     for n, path in numbered:
         para(fmt.figure_tag.format(n=n))
-        doc.add_picture(str(path), width=Cm(fmt.figure_width_cm))
+        doc.add_picture(str(path), width=Cm(_figure_width_cm(path, fmt)))
 
     props = doc.core_properties  # no author, no editor, no comments: offices read these
     props.author = props.last_modified_by = props.comments = ""
