@@ -8,6 +8,8 @@ from docx import Document
 
 from msword import FilingFormat, FilingFormatError, INPI_2019, write_docx
 
+JOINING = replace(INPI_2019, join_wrapped_lines=True)
+
 MD = """Front matter that is not part of the filing.
 
 Description
@@ -189,12 +191,12 @@ def test_a_wrapped_paragraph_stays_one_paragraph(tmp_path):
     md = MD.replace("An abstract.", "An abstract that the author\nwrapped at eighty columns.")
     md = md.replace("- first item", "- first item\n  continued")
     out = tmp_path / "f.docx"
-    write_docx(md, out)
+    write_docx(md, out, filing_format=JOINING)
     texts = _texts(out)
     assert "An abstract that the author wrapped at eighty columns." in texts
     assert INPI_2019.bullet + "first item continued" in texts
     assert "Titre :" in texts and "A title" in texts  # a tag never joins the next line
-    claims = write_docx(MD.replace("1. A claim.", "1. A claim.\n2. Another claim,\n   wrapped."), tmp_path / "c.docx")
+    claims = write_docx(MD.replace("1. A claim.", "1. A claim.\n2. Another claim,\n   wrapped."), tmp_path / "c.docx", filing_format=JOINING)
     assert {"1. A claim.", "2. Another claim, wrapped."} <= set(_texts(claims.path))
 
 
@@ -262,7 +264,7 @@ def test_flatten_keeps_16_bit_grey_and_exif_rotation(tmp_path):
 )
 def test_lines_that_start_an_item_stay_their_own_paragraph(tmp_path, block, expected):
     out = tmp_path / "f.docx"
-    write_docx(MD.replace("An abstract.", block), out)
+    write_docx(MD.replace("An abstract.", block), out, filing_format=JOINING)
     texts = _texts(out)
     i = texts.index("Abrégé")
     assert texts[i + 1 :] == expected
@@ -271,7 +273,7 @@ def test_lines_that_start_an_item_stay_their_own_paragraph(tmp_path, block, expe
 def test_bullets_nested_and_followed_by_an_unindented_line(tmp_path):
     block = "- un élément,\n  continué\n  - un sous-élément\n- un second élément,\ncaractérisé en ce que X."
     out = tmp_path / "f.docx"
-    write_docx(MD.replace("An abstract.", block), out)
+    write_docx(MD.replace("An abstract.", block), out, filing_format=JOINING)
     texts = _texts(out)
     b = INPI_2019.bullet
     assert texts[texts.index("Abrégé") + 1 :] == [
@@ -305,11 +307,17 @@ def test_flatten_scales_32_bit_grey_like_16_bit(tmp_path):
          ["1. Procédé comprenant :", "a) une première étape ;", "b) une seconde étape."]),
         ("  1. Une revendication.\n  2. Une autre.", ["1. Une revendication.", "2. Une autre."]),
         ("Des vis, des écrous\netc. qui sont fixés.", ["Des vis, des écrous etc. qui sont fixés."]),
+        ("Procédé :\nA) étape un ;\nB) étape deux.", ["Procédé :", "A) étape un ;", "B) étape deux."]),
+        ("I. Domaine\nII. Art antérieur", ["I. Domaine", "II. Art antérieur"]),
+        ("(1) x = 2\n(2) y = 3", ["(1) x = 2", "(2) y = 3"]),
+        ("1° étape un ;\n2° étape deux.", ["1° étape un ;", "2° étape deux."]),
+        ("— un\n— deux", ["— un", "— deux"]),
+        ("- le procédé décrit\n  ici. Il marche.", [INPI_2019.bullet + "le procédé décrit ici. Il marche."]),
     ],
 )
 def test_indented_items_split_and_abbreviations_join(tmp_path, block, expected):
     out = tmp_path / "f.docx"
-    write_docx(MD.replace("An abstract.", block), out)
+    write_docx(MD.replace("An abstract.", block), out, filing_format=JOINING)
     texts = _texts(out)
     assert texts[texts.index("Abrégé") + 1 :] == expected
 
@@ -319,3 +327,24 @@ def test_trailing_spaces_on_a_tag_or_heading_are_harmless(tmp_path):
     out = tmp_path / "f.docx"
     write_docx(md, out)
     assert "Abrégé" in _texts(out) and "" not in _texts(out)
+
+
+def test_by_default_each_line_is_its_own_paragraph(tmp_path):
+    block = "Figure 1 : vue en coupe ;\nFigure 2 : vue de dessus.\nUne ligne\nrepliée."
+    out = tmp_path / "f.docx"
+    write_docx(MD.replace("An abstract.", block), out)
+    texts = _texts(out)
+    assert texts[texts.index("Abrégé") + 1 :] == [
+        "Figure 1 : vue en coupe ;", "Figure 2 : vue de dessus.", "Une ligne", "repliée."
+    ]
+
+
+def test_flatten_reads_a_float_image_in_0_1(tmp_path):
+    from PIL import Image
+
+    from msword.figures import flatten
+
+    p = tmp_path / "f.tiff"
+    Image.new("F", (10, 10), 0.9).save(p)
+    flatten(p)
+    assert Image.open(p).convert("L").getextrema() == (255, 255)  # light grey: white

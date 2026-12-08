@@ -48,7 +48,9 @@ class FilingFormat:
     ``figure_glob``: which files of a figure folder are figures; the number is the
     first integer in the file name. ``page_cm`` and ``margin_cm``: the page (A4) and its
     margins; a figure is scaled to fit the text area (at most ``figure_width_cm`` wide),
-    keeping its proportions.
+    keeping its proportions. ``join_wrapped_lines``: join consecutive plain lines into one
+    paragraph, as Markdown does (a line starting an item still starts its own); off, each
+    line is its own paragraph, for sources written one line per paragraph.
     """
 
     tags: tuple[str, ...] = ("Description", "Titre :", "Revendications", "Abrégé")
@@ -70,6 +72,7 @@ class FilingFormat:
     page_cm: tuple[float, float] = (21.0, 29.7)
     margin_cm: float = 2.5
     figure_tag_room_cm: float = 2.0  # height kept for the figure's tag line
+    join_wrapped_lines: bool = False
 
 
 INPI_2019 = FilingFormat()
@@ -92,9 +95,11 @@ _CELL_SPLIT = re.compile(r"(?<!\\)\|")
 # a line starting with one of these is a new paragraph even without a blank line above:
 # a numbered or lettered item (claims and their steps), a bracketed marker ([Fig 1], [0001]),
 # an en-dash or round bullet
+_ROMAN = r"(?=[ivxlc])c{0,3}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})"
 _STARTS_PARA = re.compile(
-    r"(\d+[.)]|\(?(?:[a-z]|[ivxlc]{1,4})[.)]|\(?[a-z]{2,3}\)|\[[^\]]+\]|[–•])\s"
-)  # one letter or a roman numeral before a dot, so "etc." or "fig." in a wrapped line joins
+    rf"(\(?\d+[.)°]|\(\d+\)|\(?(?:[a-z]|{_ROMAN})[.)]|\(?[a-z]{{2,3}}\)|\(?[A-Z]\)"
+    rf"|(?:I|[IVXLC]{{2,4}})\.|\[[^\]]+\]|[–—•])\s"
+)  # one letter or a real roman numeral before a dot, so "etc." or "ici." in a wrapped line joins
 _BOLD_LINE = re.compile(r"\*\*[^*]+\*\*")
 _XML_ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -307,6 +312,8 @@ def write_docx(
             flush_para()
             words.append(line.strip())
         else:
+            if not fmt.join_wrapped_lines:
+                flush_para()
             words.append(line.strip())  # a wrapped line, or an indented bullet continuation
         if _BOLD_LINE.fullmatch(line.strip()):  # a bold line is a heading of its own
             flush_para()
