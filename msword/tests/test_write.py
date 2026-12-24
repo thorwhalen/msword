@@ -1,6 +1,8 @@
 """Tests for msword.write and msword.figures (no network; graphviz optional)."""
 
 import shutil
+import subprocess
+import sys
 from dataclasses import replace
 
 import pytest
@@ -390,3 +392,36 @@ def test_lettered_and_dashed_items_with_numbers_in_their_text_write_in_both_mode
         huge = "1" * 5000
         for md in ("(A) un bras de 3 cm\n(B) un pivot", "— 2 bras\n— un pivot", f"({huge}) a\n({huge}) b"):
             write_docx(MD.replace("An abstract.", md), tmp_path / "f.docx", filing_format=fmt)  # no error
+
+
+def test_a_figure_folder_is_read_whatever_the_case_and_never_silently_empty(tmp_path):
+    from msword.write import _numbered_figures
+
+    with pytest.raises(FilingFormatError, match="fig\\*.png"):
+        _numbered_figures(tmp_path, INPI_2019)
+    (tmp_path / "Fig2.PNG").write_bytes(b"x")
+    (tmp_path / "fig1.png").write_bytes(b"x")
+    assert [n for n, _ in _numbered_figures(tmp_path, INPI_2019)] == [1, 2]
+
+
+def test_the_default_format_cannot_be_changed_and_stays_copyable():
+    import copy
+    import dataclasses
+    import pickle
+
+    with pytest.raises(TypeError, match="replace"):
+        INPI_2019.section_tags["a"] = "b"
+    assert hash(INPI_2019) == hash(FilingFormat())
+    assert pickle.loads(pickle.dumps(INPI_2019)) == copy.deepcopy(INPI_2019) == INPI_2019
+    assert dataclasses.asdict(INPI_2019)["section_tags"] == INPI_2019.section_tags
+    other = dataclasses.replace(INPI_2019, section_tags={"a": "b"})
+    assert other.section_tags == {"a": "b"}
+
+
+def test_importing_msword_needs_neither_dol_nor_the_tests():
+    code = (
+        "import sys, msword; "
+        "assert not {'dol', 'msword.base', 'msword.tests.util'} & set(sys.modules); "
+        "from msword import LocalDocxStore, test_data_dir; assert msword.base"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
