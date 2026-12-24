@@ -34,6 +34,25 @@ from docx import Document
 from docx.shared import Cm, Pt
 
 
+class _FrozenDict(dict):
+    """A ``dict`` that cannot be changed, hashable, and still copyable and picklable."""
+
+    def _refuse(self, *args, **kwargs):
+        raise TypeError(
+            "a FilingFormat's section_tags cannot be changed: make another format "
+            "with dataclasses.replace(fmt, section_tags={...})"
+        )
+
+    __setitem__ = __delitem__ = __ior__ = _refuse
+    clear = pop = popitem = setdefault = update = _refuse
+
+    def __hash__(self):
+        return hash(frozenset(self.items()))
+
+    def __reduce__(self):
+        return type(self), (dict(self),)
+
+
 class FilingFormatError(ValueError):
     """The draft does not satisfy the filing format (a tag missing or out of order)."""
 
@@ -45,8 +64,8 @@ class FilingFormat:
     ``tags``: tag paragraphs, each alone on a line, in this order. ``section_tags``:
     Markdown heading -> the tag the office recognises (other headings stay short bold
     paragraphs). ``table_tag`` / ``figure_tag``: introduce a table / figure (``{n}``).
-    ``figure_glob``: which files of a figure folder are figures; the number is the
-    first integer in the file name. ``page_cm`` and ``margin_cm``: the page (A4) and its
+    ``figure_glob``: which files of a figure folder are figures, whatever their case
+    (a folder with none is refused); the number is the first integer in the file name. ``page_cm`` and ``margin_cm``: the page (A4) and its
     margins; a figure is scaled to fit the text area (at most ``figure_width_cm`` wide),
     keeping its proportions. ``join_wrapped_lines``: join consecutive plain lines into one
     paragraph, as Markdown does (a line starting an item still starts its own); off, each
@@ -73,6 +92,10 @@ class FilingFormat:
     margin_cm: float = 2.5
     figure_tag_room_cm: float = 2.0  # height kept for the figure's tag line
     join_wrapped_lines: bool = False
+
+    def __post_init__(self):
+        # the default format is shared: what it holds must not be changeable
+        object.__setattr__(self, "section_tags", _FrozenDict(self.section_tags))
 
 
 INPI_2019 = FilingFormat()
@@ -166,6 +189,24 @@ def _figure_number(path: Path) -> int:
     return int(m.group(1))
 
 
+def _matching_files(folder: Path, pattern: str) -> list[Path]:
+    """The files of ``folder`` that ``pattern`` (a relative glob) names, ignoring case."""
+    anycase = "".join(
+        f"[{c.lower()}{c.upper()}]" if c.lower() != c.upper() and not in_set else c
+        for c, in_set in _with_set_flags(pattern)
+    )
+    return [p for p in folder.glob(anycase) if p.is_file()]
+
+
+def _with_set_flags(pattern: str):
+    """Each character of a glob, with whether it sits inside a ``[...]`` set."""
+    in_set = False
+    for c in pattern:
+        in_set = in_set and c != "]"
+        yield c, in_set
+        in_set = in_set or c == "["
+
+
 def _numbered_figures(
     figures: Union[None, str, Path, Iterable[Union[str, Path]]], fmt: FilingFormat
 ) -> list[tuple[int, Path]]:
@@ -176,7 +217,11 @@ def _numbered_figures(
         if folder.is_file():
             figures = [folder]
         elif folder.is_dir():
-            figures = folder.glob(fmt.figure_glob)
+            figures = _matching_files(folder, fmt.figure_glob)
+            if not figures:
+                raise FilingFormatError(
+                    f"figures: no file of {folder} matches {fmt.figure_glob!r}"
+                )
         else:
             raise FilingFormatError(f"figures: no such folder or file: {folder}")
     numbered = sorted((_figure_number(p), p) for p in map(Path, figures))
