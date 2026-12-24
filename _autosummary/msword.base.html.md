@@ -203,7 +203,7 @@ The most common use case is probably getting text, not styles, out of a document
 It’s so common, that we’ve done the wrapping for you:
 Just use the already wrapped LocalDocxTextStore store for that purpose.
 
-#### get(k) → D[k] if k in D, else d.  d defaults to None.
+#### get(`[d]`k) → D[k] if k in D, else d.  d defaults to None.
 
 #### is_valid_key(k, \*args, \_\_name='is_valid_key', \*\*kwargs)
 
@@ -240,7 +240,7 @@ This is after a newline.
 This is after two newlines.
 ```
 
-#### get(k) → D[k] if k in D, else d.  d defaults to None.
+#### get(`[d]`k) → D[k] if k in D, else d.  d defaults to None.
 
 #### is_valid_key(k, \*args, \_\_name='is_valid_key', \*\*kwargs)
 

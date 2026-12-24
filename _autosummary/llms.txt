@@ -2,7 +2,6 @@
 
 > Simple mapping view to docx (Word Doc) elements, and a writer for filing-format .docx
 
-
 ## Pages in this subsection
 
 - [msword](msword.html.md): Simple access to docx (Word Doc) elements.

@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-08T17:53:01Z",
+  "built_at": "2026-12-24T05:02:15Z",
   "package": {
     "name": "msword",
-    "version": "0.0.10",
+    "version": "0.0.11",
     "display_name": "msword",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "a07a6c89edaa8c028075607f1bc76c2f45d70ae7",
-    "short_commit": "a07a6c8",
+    "commit": "b0330a74bcdd33508c84c425e7b12c4ae687a336",
+    "short_commit": "b0330a7",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/msword",
-    "commit_url": "https://github.com/thorwhalen/msword/commit/a07a6c89edaa8c028075607f1bc76c2f45d70ae7",
+    "commit_url": "https://github.com/thorwhalen/msword/commit/b0330a74bcdd33508c84c425e7b12c4ae687a336",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/msword",
-    "sha": "a07a6c89edaa8c028075607f1bc76c2f45d70ae7",
+    "sha": "b0330a74bcdd33508c84c425e7b12c4ae687a336",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "48123299097",
-    "run_url": "https://github.com/thorwhalen/msword/actions/runs/48123299097",
+    "run_id": "51513886576",
+    "run_url": "https://github.com/thorwhalen/msword/actions/runs/51513886576",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.26",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,20 +56,20 @@
   },
   "site": {
     "modules_documented": 4,
-    "objects_documented": 24
+    "objects_documented": 46
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.11",
+    "latest": "0.0.12",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/msword && cd msword\ngit checkout a07a6c89edaa8c028075607f1bc76c2f45d70ae7\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/msword && cd msword\ngit checkout b0330a74bcdd33508c84c425e7b12c4ae687a336\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.0.10) is behind the latest release on PyPI (0.0.11): `pip install msword` gives newer code than these docs describe."
+      "The documented version (0.0.11) is behind the latest release on PyPI (0.0.12): `pip install msword` gives newer code than these docs describe."
     ]
   }
 }

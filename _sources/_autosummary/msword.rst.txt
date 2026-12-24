@@ -4,6 +4,35 @@
 .. automodule:: msword
 
    
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      write_docx
+      only_files_with_msword_extension
+      with_bytes_to_text_decoding
+      with_bytes_to_doc_decoding
+      with_doc_to_text_decoding
+      bytes_to_doc
+      get_text_from_docx
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      FilingFormat
+      WriteReport
+      LocalDocxStore
+      LocalDocxTextStore
+      AllLocalFilesDocxStore
+      AllLocalFilesDocxTextStore
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      FilingFormatError
+   
 .. rubric:: Modules
 
 .. autosummary::

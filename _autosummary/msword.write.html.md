@@ -49,8 +49,8 @@ A filing office’s rules for the .docx it parses. All fields default to INPI (2
 `tags`: tag paragraphs, each alone on a line, in this order. `section_tags`:
 Markdown heading -> the tag the office recognises (other headings stay short bold
 paragraphs). `table_tag` / `figure_tag`: introduce a table / figure (`{n}`).
-`figure_glob`: which files of a figure folder are figures; the number is the
-first integer in the file name. `page_cm` and `margin_cm`: the page (A4) and its
+`figure_glob`: which files of a figure folder are figures, whatever their case
+(a folder with none is refused); the number is the first integer in the file name. `page_cm` and `margin_cm`: the page (A4) and its
 margins; a figure is scaled to fit the text area (at most `figure_width_cm` wide),
 keeping its proportions. `join_wrapped_lines`: join consecutive plain lines into one
 paragraph, as Markdown does (a line starting an item still starts its own); off, each
@@ -80,7 +80,7 @@ Drop Markdown emphasis and code marks, keep the words.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### msword.write.write_docx(source, out_path, , figures=None, filing_format=FilingFormat(tags=('Description', 'Titre :', 'Revendications', 'Abrégé'), section_tags={'Technique antérieure et problème technique': 'Technique antérieure', 'Description détaillée de modes de réalisation': 'Description détaillée'}, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid', page_cm=(21.0, 29.7), margin_cm=2.5, figure_tag_room_cm=2.0, join_wrapped_lines=False))
+### msword.write.write_docx(source, out_path, `*`, figures=None, filing_format=FilingFormat(tags=('Description', 'Titre :', 'Revendications', 'Abrégé'), section_tags={'Technique antérieure et problème technique': 'Technique antérieure', 'Description détaillée de modes de réalisation': 'Description détaillée'}, table_tag='[Table {n}]', figure_tag='[Fig {n}]', figure_glob='fig\*.png', bullet='– ', font='Arial', size_pt=11, line_spacing=1.5, figure_width_cm=16, table_style='Table Grid', page_cm=(21.0, 29.7), margin_cm=2.5, figure_tag_room_cm=2.0, join_wrapped_lines=False))
 
 Write `out_path` (a .docx) from restricted Markdown.
 

@@ -20,21 +20,21 @@ PosixPath('fig1.png')
 | [`flatten`](#msword.figures.flatten)(path, \*[, threshold])          | Rewrite the image at `path` as an opaque 1-bit black-and-white PNG; return the path. |
 | [`save`](#msword.figures.save)(fig, out, \*[, dpi])               | Save a matplotlib figure to `out` as a flattened PNG, and close the figure.          |
 
-### msword.figures.dot(source, out, , dpi=200, preamble='digraph G {{ graph [fontname="Helvetica", dpi={dpi}, bgcolor=white]; node [shape=box, fontname="Helvetica", fontsize=11, color=black]; edge [fontname="Helvetica", fontsize=10, color=black];\\n')
+### msword.figures.dot(source, out, `*`, dpi=200, preamble='digraph G {{ graph [fontname="Helvetica", dpi={dpi}, bgcolor=white]; node [shape=box, fontname="Helvetica", fontsize=11, color=black]; edge [fontname="Helvetica", fontsize=10, color=black];\\n')
 
 Render graphviz statements (the inside of a digraph) to a flattened PNG at `out`.
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### msword.figures.flatten(path, , threshold=150)
+### msword.figures.flatten(path, `*`, threshold=150)
 
 Rewrite the image at `path` as an opaque 1-bit black-and-white PNG; return the path.
 
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### msword.figures.save(fig, out, , dpi=200)
+### msword.figures.save(fig, out, `*`, dpi=200)
 
 Save a matplotlib figure to `out` as a flattened PNG, and close the figure.
 
